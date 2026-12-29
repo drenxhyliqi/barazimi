@@ -56,7 +56,14 @@ function printSheet(form: ReconciliationForm) {
 /** Set just before reloading, so the message can be shown once the page is back. */
 const REFRESHED_KEY = "vpd.refreshed";
 
+/** Clears the sheet and reloads. Saved sheets are not touched. */
 function refreshPage() {
+  try {
+    writeDraft(newDraft(readSettings()));
+  } catch {
+    toast.error("Nuk u rifreskua: shfletuesi nuk e pranoi ndryshimin.");
+    return;
+  }
   try {
     sessionStorage.setItem(REFRESHED_KEY, "1");
   } catch {
@@ -144,6 +151,16 @@ export function Calculator() {
     });
   }
 
+  function refresh() {
+    if (!dirty) return refreshPage();
+    setConfirmation({
+      title: "Të fshihen të dhënat e paruajtura?",
+      description: "Rifreskimi i zbraz të gjitha fushat. Ky barazim nuk është ruajtur në Historik.",
+      action: "Fshi dhe rifresko",
+      onConfirm: refreshPage,
+    });
+  }
+
   const diff = totals.differenceCents;
   const status = dirty ? "Ndryshime të paruajtura" : recordId ? "I ruajtur" : "Barazim i ri";
 
@@ -153,13 +170,12 @@ export function Calculator() {
         <PageHeader
           title={recordId ? "Barazim i ruajtur" : "Barazimi i arkave"}
           titleAction={
-            // The draft is stored as it is typed, so nothing is lost.
             <Button
               variant="outline"
               size="icon"
               aria-label="Rifresko faqen"
               title="Rifresko faqen"
-              onClick={refreshPage}
+              onClick={refresh}
             >
               <RotateCw className="text-primary" aria-hidden />
             </Button>
