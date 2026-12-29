@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-background md:flex print:block print:min-h-0 print:bg-white">
       <aside className="flex flex-wrap items-center gap-x-4 gap-y-5 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:flex-col md:flex-nowrap md:items-stretch md:gap-8 md:border-r md:border-b-0 md:px-4 md:py-6 print:hidden">
         <div className="flex items-center gap-3 md:px-1">
-          <Image src="/logo.png" alt="" width={48} height={48} unoptimized priority className="size-10 md:size-12" />
+          <Image src="/logo.png" alt="" width={320} height={259} unoptimized priority className="h-9 w-auto md:h-10" />
           <p className="text-lg leading-tight font-semibold tracking-tight">
             VPD Center
             <span className="block text-sm font-normal tracking-normal text-muted-foreground">

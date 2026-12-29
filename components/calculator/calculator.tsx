@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { AmountCard } from "@/components/calculator/amount-card";
 import { ArkaFormula } from "@/components/calculator/arka-formula";
 import { CashSection } from "@/components/calculator/cash-section";
-import { differenceAlert, differenceLabel, differenceTone } from "@/components/calculator/difference";
+import { differenceLabel, differenceTone } from "@/components/calculator/difference";
 import { FieldError, MoneyField } from "@/components/calculator/field";
 import { Payments } from "@/components/calculator/payments";
 import { PrintSheet } from "@/components/calculator/print-sheet";
@@ -53,6 +53,18 @@ function printSheet(form: ReconciliationForm) {
   window.print();
 }
 
+/** Set just before reloading, so the message can be shown once the page is back. */
+const REFRESHED_KEY = "vpd.refreshed";
+
+function refreshPage() {
+  try {
+    sessionStorage.setItem(REFRESHED_KEY, "1");
+  } catch {
+    // Reloads without the message.
+  }
+  window.location.reload();
+}
+
 export function Calculator() {
   const settings = useSyncExternalStore(subscribe, readSettings, () => DEFAULT_SETTINGS);
   const [draft, setDraft] = useState<Draft>(readDraft);
@@ -68,6 +80,16 @@ export function Calculator() {
       });
     }
   }, [draft]);
+
+  useEffect(() => {
+    try {
+      if (!sessionStorage.getItem(REFRESHED_KEY)) return;
+      sessionStorage.removeItem(REFRESHED_KEY);
+    } catch {
+      return;
+    }
+    toast.success("Faqja u rifreskua");
+  }, []);
 
   const { form, recordId } = draft;
   const dirty = isDirty(draft);
@@ -103,13 +125,7 @@ export function Calculator() {
     }
     setAttempted(false);
     setDraft({ form, baseline: form, recordId: record.id });
-    const saved = recordId ? "Ndryshimet u ruajtën në këtë pajisje" : "U ruajt në këtë pajisje";
-    const savedDiff = difference(record.arkaCents, record.sistemiCents);
-    if (differenceAlert(savedDiff)) {
-      toast.warning(`${saved}. Kujdes: diferenca është ${formatSignedEUR(savedDiff)}.`, { duration: 8000 });
-    } else {
-      toast.success(saved);
-    }
+    toast.success(recordId ? "Ndryshimet u ruajtën" : "Barazimi u ruajt");
   }
 
   function startNew() {
@@ -117,6 +133,7 @@ export function Calculator() {
       setDraft(newDraft(readSettings()));
       setAttempted(false);
       document.getElementById("employee")?.focus();
+      toast.success("Filloi një barazim i ri");
     };
     if (!dirty) return reset();
     setConfirmation({
@@ -142,7 +159,7 @@ export function Calculator() {
               size="icon"
               aria-label="Rifresko faqen"
               title="Rifresko faqen"
-              onClick={() => window.location.reload()}
+              onClick={refreshPage}
             >
               <RotateCw className="text-primary" aria-hidden />
             </Button>

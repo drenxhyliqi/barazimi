@@ -23,7 +23,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <AppShell>{children}</AppShell>
-        <Toaster theme="dark" containerAriaLabel="Njoftime" position="top-center" />
+        {/* On phones it sits above the sticky save bar. */}
+        <Toaster
+          theme="dark"
+          containerAriaLabel="Njoftime"
+          position="bottom-right"
+          mobileOffset={{ bottom: 88 }}
+        />
       </body>
     </html>
   );

@@ -71,6 +71,9 @@ export function HistoryView() {
     });
   }
 
+  const openRecord = (record: ReconciliationRecord) =>
+    openInCalculator(draftFromRecord(record), `U hap barazimi: ${record.employee}, ${formatDate(record.date)}`);
+
   function askDelete(record: ReconciliationRecord) {
     setConfirmation({
       title: "Të fshihet ky barazim?",
@@ -94,6 +97,7 @@ export function HistoryView() {
     link.download = `vpd-center-kopje-${todayISO()}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success(`Kopja u eksportua: ${records.length} ${records.length === 1 ? "barazim" : "barazime"}`);
   }
 
   async function importFile(file: File) {
@@ -195,7 +199,7 @@ export function HistoryView() {
                         type="button"
                         className="max-w-56 truncate rounded font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                         aria-label={`Hap ${who}`}
-                        onClick={() => openInCalculator(draftFromRecord(record))}
+                        onClick={() => openRecord(record)}
                       >
                         {record.employee}
                       </button>
@@ -213,7 +217,7 @@ export function HistoryView() {
                     </td>
                     <td>
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => openInCalculator(draftFromRecord(record))}>
+                        <Button variant="ghost" size="sm" onClick={() => openRecord(record)}>
                           Hap
                         </Button>
                         <Button
