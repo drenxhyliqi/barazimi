@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { calculate } from "@/lib/calculations";
+import { calculate, sumCents } from "@/lib/calculations";
 import {
   DENOMINATIONS,
   type CalculationInput,
@@ -14,6 +14,7 @@ import {
 export const REQUIRED = "E detyrueshme";
 const QUANTITY_ERROR = "Numër i plotë, 0 ose më shumë";
 const MONEY_ERROR = "Shkruaj një shumë si 122.50";
+const SUM_ERROR = "Shkruaj shumat si 2.81+18.99+22.80";
 const TIME_ERROR = "Shkruaj orën si 08:00";
 const MAX_QUANTITY = 99_999;
 const MAX_CENTS = 99_999_999_999;
@@ -41,6 +42,17 @@ export function parseMoney(raw: string): number | null {
   return Number(match[1] || "0") * 100 + Number((match[2] ?? "").padEnd(2, "0"));
 }
 
+/**
+ * "2.81+18.99+22.8" to integer cents. A "+" with nothing after it is fine, so the
+ * total keeps up while typing. "5 10" is rejected: it is more likely a forgotten
+ * "+" than 510.
+ */
+export function parseMoneySum(raw: string): number | null {
+  if (/\d\s+\d/.test(raw)) return null;
+  const total = sumCents(raw.split("+").map(parseMoney));
+  return total !== null && total <= MAX_CENTS ? total : null;
+}
+
 /** "8", "830", "8.30" and "08:30" all work. Returns null if it is not a time. */
 export function normalizeTime(raw: string): string | null {
   const text = raw.trim();
@@ -66,7 +78,7 @@ export function formToInput(form: ReconciliationForm): CalculationInput {
   return {
     cash1: section(form.cash1),
     cash2: section(form.cash2),
-    payments: rows(form.payments),
+    payments: form.payments.map((p) => ({ amountCents: parseMoneySum(p.amount) })),
     kthimet: rows(form.kthimet),
     paFatur: rows(form.paFatur),
     fatura: rows(form.fatura),
@@ -149,13 +161,24 @@ const sectionFormSchema = z
   }));
 
 const paymentFormSchema = z
-  .object({ id: z.string(), name: nameField, amount: moneyField })
+  .object({
+    id: z.string(),
+    name: nameField,
+    amount: z.string().transform((raw, ctx) => {
+      const amountCents = parseMoneySum(raw);
+      if (amountCents === null) {
+        ctx.addIssue({ code: "custom", message: SUM_ERROR });
+        return z.NEVER;
+      }
+      return { amountCents, ...(raw.includes("+") && { entry: raw.trim() }) };
+    }),
+  })
   .superRefine((p, ctx) => {
-    if (!p.name && p.amount > 0) {
+    if (!p.name && p.amount.amountCents > 0) {
       ctx.addIssue({ code: "custom", path: ["name"], message: "Shkruaj emrin e pagesës" });
     }
   })
-  .transform(({ id, name, amount }) => ({ id, name, amountCents: amount }));
+  .transform(({ id, name, amount }) => ({ id, name, ...amount }));
 
 const formSchema = z
   .object({
@@ -260,7 +283,12 @@ export const recordSchema: z.ZodType<ReconciliationRecord> = z.preprocess(upgrad
   cash1: section,
   cash2: section,
   payments: z.array(
-    z.object({ id: z.string().min(1), name: requiredText, amountCents: cents }),
+    z.object({
+      id: z.string().min(1),
+      name: requiredText,
+      amountCents: cents,
+      entry: z.string().optional(),
+    }),
   ),
   kthimet: amountRows,
   paFatur: amountRows,
@@ -306,6 +334,7 @@ export const settingsSchema = z.object({
 });
 
 export const backupSchema = z.object({
+  // The original name: changing it would reject backups that were already exported.
   app: z.literal("vpd-store-reconciliation"),
   version: z.literal(1),
   exportedAt: z.string(),

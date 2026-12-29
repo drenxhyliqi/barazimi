@@ -1,6 +1,7 @@
 import { Banknote, Plus, X } from "lucide-react";
 import { NoteChip } from "@/components/calculator/note-chip";
 import { FieldError, MoneyInput, NumberInput, TextInput } from "@/components/calculator/field";
+import { Amount } from "@/components/ui/number-flow-trading";
 import { Panel } from "@/components/layout/panel";
 import type { SectionTotals } from "@/lib/calculations";
 import { Button } from "@/components/ui/button";
@@ -30,9 +31,9 @@ export function CashSection({
       <table className="w-full text-sm tabular-nums">
         <thead>
           <tr className="text-xs text-muted-foreground">
-            <th scope="col" className="py-2 pl-4 text-left font-normal">Kartëmonedha</th>
-            <th scope="col" className="w-28 py-2 text-right font-normal">Sasia</th>
-            <th scope="col" className="py-2 pr-4 text-right font-normal">Shuma</th>
+            <th scope="col" className="pb-2 text-left font-normal">Kartëmonedha</th>
+            <th scope="col" className="w-24 pb-2 text-right font-normal">Sasia</th>
+            <th scope="col" className="pb-2 text-right font-normal">Shuma</th>
           </tr>
         </thead>
         <tbody>
@@ -40,9 +41,10 @@ export function CashSection({
             const id = `${name}.quantities.${d}`;
             return (
               <tr key={d} className="border-t">
-                <th scope="row" className="py-1 pl-4 text-left"><NoteChip denomination={d} /></th>
-                <td className="py-1">
+                <th scope="row" className="py-1.5 text-left"><NoteChip denomination={d} /></th>
+                <td className="py-1.5">
                   <NumberInput
+                    className="h-9"
                     id={id}
                     aria-label={`${label}, sasia e kartëmonedhave €${d}`}
                     value={section.quantities[d]}
@@ -54,7 +56,7 @@ export function CashSection({
                   <FieldError id={id} message={errors[id]} />
                 </td>
                 <td
-                  className={`py-1 pr-4 text-right ${totals.subtotals[d] ? "" : "text-muted-foreground"}`}
+                  className={`py-1.5 text-right ${totals.subtotals[d] ? "font-medium" : "text-muted-foreground"}`}
                 >
                   {formatEUR(totals.subtotals[d])}
                 </td>
@@ -63,17 +65,17 @@ export function CashSection({
           })}
         </tbody>
         <tfoot>
-          <tr className="border-t">
-            <th scope="row" colSpan={2} className="py-2.5 pl-4 text-left font-normal text-muted-foreground">
+          <tr>
+            <th scope="row" colSpan={2} className="border-t py-3.5 text-left font-normal text-muted-foreground">
               Totali i kartëmonedhave
             </th>
-            <td className="py-2.5 pr-4 text-right">{formatEUR(totals.banknotesCents)}</td>
+            <td className="border-t py-3.5 text-right font-medium">{formatEUR(totals.banknotesCents)}</td>
           </tr>
           <tr className="border-t">
-            <th scope="row" className="py-1.5 pl-4 text-left font-medium">
+            <th scope="row" className="pt-3 pb-1.5 text-left font-medium">
               <label htmlFor={hekraId}>HEKRA</label>
             </th>
-            <td colSpan={2} className="py-1.5 pr-4">
+            <td colSpan={2} className="pt-3 pb-1.5">
               <div className="ml-auto max-w-40">
                 <MoneyInput
                   id={hekraId}
@@ -95,10 +97,10 @@ export function CashSection({
                 extras: section.extras.map((e) => (e.id === extra.id ? { ...e, ...patch } : e)),
               });
             return (
-              <tr key={extra.id} className="border-t">
-                <td colSpan={3} className="px-4 py-1.5">
+              <tr key={extra.id}>
+                <td colSpan={3} className="py-1.5">
                   <div className="flex items-start gap-2">
-                    <span aria-hidden className="py-1.5 font-semibold text-primary">+</span>
+                    <span aria-hidden className="py-2.5 font-semibold">+</span>
                     <div className="min-w-0 flex-1">
                       <TextInput
                         id={nameId}
@@ -113,6 +115,7 @@ export function CashSection({
                     <Button
                       variant="ghost"
                       size="icon-sm"
+                      className="mt-1"
                       aria-label={`${label}, hiq shumën e shtuar ${i + 1}`}
                       onClick={() =>
                         onChange({ ...section, extras: section.extras.filter((e) => e.id !== extra.id) })
@@ -137,7 +140,7 @@ export function CashSection({
             );
           })}
           <tr>
-            <td colSpan={3} className="px-2 pb-1.5 text-right">
+            <td colSpan={3} className="pb-3 text-right">
               <Button
                 variant="ghost"
                 size="sm"
@@ -150,9 +153,9 @@ export function CashSection({
               </Button>
             </td>
           </tr>
-          <tr className="border-t bg-primary/8 font-semibold text-primary">
-            <th scope="row" colSpan={2} className="rounded-bl-lg py-3 pl-4 text-left">Gjithsej</th>
-            <td className="rounded-br-lg py-3 pr-4 text-right">{formatEUR(totals.totalCents)}</td>
+          <tr className="border-t border-foreground font-semibold">
+            <th scope="row" colSpan={2} className="pt-4 text-left">Gjithsej</th>
+            <td className="pt-4 text-right text-2xl tracking-tight"><Amount cents={totals.totalCents} /></td>
           </tr>
         </tfoot>
       </table>

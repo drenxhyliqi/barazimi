@@ -2,9 +2,9 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Download, HardDrive, Trash2, Upload } from "lucide-react";
+import { Copy, Download, HardDrive, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { differenceSurface, differenceTone } from "@/components/calculator/difference";
+import { differenceAlert } from "@/components/calculator/difference";
 import { ConfirmDialog, type Confirmation } from "@/components/layout/confirm-dialog";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,6 @@ import {
   writeDraft,
   type RecordsState,
 } from "@/lib/storage";
-import { cn } from "@/lib/utils";
 import type { Draft, ReconciliationRecord } from "@/types/reconciliation";
 
 const EMPTY: RecordsState = { records: [], unreadable: 0 };
@@ -92,7 +91,7 @@ export function HistoryView() {
     const url = URL.createObjectURL(new Blob([createBackup(records)], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = `vpd-store-kopje-${todayISO()}.json`;
+    link.download = `vpd-center-kopje-${todayISO()}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -107,7 +106,7 @@ export function HistoryView() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl p-4 sm:p-6">
+    <div className="mx-auto max-w-[78rem] px-4 py-6 sm:py-8 sm:px-8">
       <PageHeader title="Historiku" description={`${records.length} të ruajtura`}>
         <Button variant="outline" onClick={() => fileInput.current?.click()}>
           <Upload aria-hidden /> Importo
@@ -129,20 +128,20 @@ export function HistoryView() {
         />
       </PageHeader>
 
-      <p className="mb-5 flex items-start gap-2 rounded-lg border border-[#dcc75c] bg-[#fdf8dd] px-4 py-3 text-sm text-[#5c4a04]">
-        <HardDrive className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <p className="mb-6 flex items-start gap-2.5 rounded-lg border bg-card px-4 py-3 text-sm">
+        <HardDrive className="size-6 shrink-0" aria-hidden />
         <span>
           Këto të dhëna gjenden vetëm në këtë shfletues, në këtë pajisje, jo në një bazë të përbashkët.
           Nëse pastron të dhënat e shfletuesit, ato fshihen, prandaj eksporto rregullisht një kopje.
         </span>
       </p>
       {unreadable > 0 && (
-        <p role="alert" className="mb-5 rounded-lg border border-destructive/40 bg-background px-4 py-3 text-sm text-destructive">
+        <p role="alert" className="mb-6 rounded-lg border border-destructive/40 bg-background px-4 py-3 text-sm text-destructive">
           Disa të dhëna nuk u lexuan dhe nuk shfaqen ({unreadable}). Origjinali ruhet në këtë shfletues.
         </p>
       )}
 
-      <div className="mb-4 grid grid-cols-2 items-end gap-3 sm:flex">
+      <div className="mb-5 grid grid-cols-2 items-end gap-3 sm:flex">
         <div className="col-span-2 sm:w-64">
           <Label htmlFor="search" className="mb-1.5">Arkatari</Label>
           <Input id="search" type="search" placeholder="Kërko sipas emrit" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -156,15 +155,15 @@ export function HistoryView() {
           <Input id="to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
         </div>
         {filtering && (
-          <Button variant="ghost" onClick={() => { setSearch(""); setFrom(""); setTo(""); }}>
+          <Button variant="ghost" className="h-10" onClick={() => { setSearch(""); setFrom(""); setTo(""); }}>
             Pastro filtrat
           </Button>
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border bg-background">
+      <div className="overflow-x-auto rounded-lg border bg-card">
         {visible.length === 0 ? (
-          <p className="px-4 py-12 text-center text-sm text-muted-foreground">
+          <p className="px-4 py-20 text-center text-sm text-muted-foreground">
             {records.length === 0
               ? "Ende nuk ka asgjë të ruajtur. Barazimet që ruan te kalkulatori shfaqen këtu."
               : "Asnjë barazim nuk përputhet me filtrat."}
@@ -172,7 +171,7 @@ export function HistoryView() {
         ) : (
           <table className="w-full text-sm whitespace-nowrap tabular-nums">
             <thead>
-              <tr className="border-b bg-primary/5 text-left text-xs text-muted-foreground [&>th]:px-4 [&>th]:py-2.5 [&>th]:font-normal">
+              <tr className="border-b bg-muted text-left text-xs text-muted-foreground [&>th]:px-5 [&>th]:py-3.5 [&>th]:font-normal">
                 <th scope="col">Arkatari</th>
                 <th scope="col">Arka</th>
                 <th scope="col">Data</th>
@@ -190,7 +189,7 @@ export function HistoryView() {
                 const diff = difference(record.arkaCents, record.sistemiCents);
                 const who = `${record.employee}, ${formatDate(record.date)}`;
                 return (
-                  <tr key={record.id} className="border-b last:border-0 hover:bg-muted/40 [&>td]:px-4 [&>td]:py-2">
+                  <tr key={record.id} className="border-b last:border-0 transition-colors hover:bg-muted/50 [&>td]:px-5 [&>td]:py-3">
                     <td>
                       <button
                         type="button"
@@ -207,13 +206,8 @@ export function HistoryView() {
                     <td className="text-right">{formatEUR(totals.cash1.totalCents)}</td>
                     <td className="text-right">{formatEUR(totals.cash2.totalCents)}</td>
                     <td className="text-right">
-                      <span
-                        className={cn(
-                          "inline-block rounded px-2 py-0.5 font-medium",
-                          differenceTone(diff),
-                          differenceSurface(diff),
-                        )}
-                      >
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground">
+                        {differenceAlert(diff) && <TriangleAlert className="size-4" aria-label="Kujdes, mbi €2" />}
                         {diff === 0 ? "E barazuar" : formatSignedEUR(diff)}
                       </span>
                     </td>

@@ -19,14 +19,14 @@ export function ArkaFormula({
     ["−", labels.cash1, totals.cash1.totalCents],
   ];
   return (
-    <dl className="grid grid-cols-1 gap-x-4 gap-y-2 border-b px-4 py-3 text-sm tabular-nums sm:grid-cols-3 lg:grid-cols-6">
+    <dl className="grid gap-x-6 gap-y-3 pb-6 text-sm tabular-nums sm:grid-cols-3">
       {parts.map(([sign, label, cents], i) => (
         <div key={i} className="flex justify-between gap-2 sm:block">
-          <dt className="truncate text-xs text-muted-foreground">
-            {sign && <span className="mr-1 text-sm font-semibold text-primary">{sign}</span>}
+          <dt className="truncate text-xs leading-5 text-muted-foreground">
+            {sign && <span className="mr-1 text-sm font-semibold text-foreground">{sign}</span>}
             {label}
           </dt>
-          <dd className="font-medium">{formatEUR(cents)}</dd>
+          <dd className="text-base font-medium sm:mt-0.5">{formatEUR(cents)}</dd>
         </div>
       ))}
     </dl>

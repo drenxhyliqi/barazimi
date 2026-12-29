@@ -53,7 +53,7 @@ export function ShiftFields({
 
   return (
     <Panel title="Ndërrimi" icon={Clock}>
-      <div className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-6">
         {field("employee", "Emri i arkatarit", "text", "col-span-2 sm:col-span-4")}
         <div className="sm:col-span-2">
           <Label htmlFor="register" className="mb-1.5">Arka</Label>

@@ -35,6 +35,8 @@ export interface Payment {
   id: string;
   name: string;
   amountCents: Cents;
+  /** The sum as typed, e.g. "2.81+18.99". Only bank payments with several amounts have it. */
+  entry?: string;
 }
 
 /** What gets saved. Section and payment totals are derived from these values. */

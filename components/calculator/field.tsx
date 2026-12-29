@@ -53,7 +53,7 @@ export function MoneyInput({ className, onValueChange, value, ...props }: TextIn
     <div className="relative">
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-sm text-muted-foreground"
+        className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground"
       >
         €
       </span>
@@ -66,7 +66,7 @@ export function MoneyInput({ className, onValueChange, value, ...props }: TextIn
           const cents = parseMoney(value);
           if (value.trim() && cents !== null) onValueChange(centsToInput(cents));
         }}
-        className={cn("pl-6", className)}
+        className={cn("pl-7", className)}
         {...props}
       />
     </div>

@@ -53,9 +53,9 @@ function NameList({
 
   return (
     <Panel title={title} icon={icon}>
-      <ul className="divide-y">
+      <ul className="-mt-3 divide-y">
         {items.map((item) => (
-          <li key={item} className="flex items-center justify-between gap-2 px-4 py-1.5 text-sm">
+          <li key={item} className="flex items-center justify-between gap-2 py-2 text-sm font-medium">
             <span className="min-w-0 truncate">{item}</span>
             <Button
               variant="ghost"
@@ -68,7 +68,7 @@ function NameList({
           </li>
         ))}
       </ul>
-      <form onSubmit={add} className="border-t p-4">
+      <form onSubmit={add} className="border-t pt-5">
         <Label htmlFor={inputId} className="mb-1.5">Shto {itemLabel}</Label>
         <div className="flex gap-2">
           <Input
@@ -83,7 +83,7 @@ function NameList({
               setError("");
             }}
           />
-          <Button type="submit" variant="outline"><Plus aria-hidden /> Shto</Button>
+          <Button type="submit" variant="outline" className="h-10"><Plus aria-hidden /> Shto</Button>
         </div>
         <p id={`${inputId}-hint`} className={`mt-2 text-xs ${error ? "text-destructive" : "text-muted-foreground"}`}>
           {error || hint}
@@ -126,16 +126,16 @@ export function SettingsView() {
     store({ ...settings, sectionLabels: { ...settings.sectionLabels, [key]: value } });
 
   return (
-    <div className="mx-auto max-w-3xl p-4 sm:p-6">
+    <div className="mx-auto max-w-[78rem] px-4 py-6 sm:py-8 sm:px-8">
       <PageHeader title="Cilësimet" description="Ndryshimet ruhen automatikisht në këtë pajisje." />
-      <div className="space-y-5">
+      <div className="max-w-4xl space-y-6">
         <Panel title="Emrat e numërimeve" icon={Banknote}>
-          <div className="grid gap-4 p-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <LabelField id="cash1" label="Numërimi i parë" value={settings.sectionLabels.cash1} onSave={saveLabel("cash1")} />
             <LabelField id="cash2" label="Numërimi i dytë" value={settings.sectionLabels.cash2} onSave={saveLabel("cash2")} />
           </div>
         </Panel>
-        <div className="grid items-start gap-5 sm:grid-cols-2">
+        <div className="grid items-start gap-6 sm:grid-cols-2">
           <NameList
             title="Arkat"
             icon={Store}

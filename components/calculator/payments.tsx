@@ -1,22 +1,23 @@
-import { CreditCard, Plus, X } from "lucide-react";
+import { CreditCard, X } from "lucide-react";
 import { FieldError, MoneyInput, TextInput } from "@/components/calculator/field";
 import { Panel } from "@/components/layout/panel";
+import { Amount } from "@/components/ui/number-flow-trading";
 import { Button } from "@/components/ui/button";
-import { METHOD_ROW, blankRow } from "@/lib/form";
-import { formatEUR } from "@/lib/formatting";
+import { METHOD_ROW } from "@/lib/form";
 import type { FormErrors } from "@/lib/validations";
 import type { MaybeCents, PaymentForm } from "@/types/reconciliation";
 
+/** One field per bank; each takes a sum such as 2.81+18.99+22.8. */
 export function Payments({
   payments,
-  methods,
+  amounts,
   totalCents,
   errors,
   onChange,
 }: {
   payments: PaymentForm[];
-  /** From Settings, offered as one-tap choices on added rows. */
-  methods: string[];
+  /** The total of each payment, in the same order. */
+  amounts: { amountCents: MaybeCents }[];
   totalCents: MaybeCents;
   errors: FormErrors;
   onChange: (payments: PaymentForm[]) => void;
@@ -25,88 +26,72 @@ export function Payments({
     onChange(payments.map((p) => (p.id === id ? { ...p, ...patch } : p)));
 
   return (
-    <Panel
-      title="Pagesat"
-      icon={CreditCard}
-      action={
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onChange([...payments, blankRow()])}
-        >
-          <Plus aria-hidden /> Shto pagesë
-        </Button>
-      }
-    >
-      <div className="grid items-start gap-x-8 gap-y-2 p-4 lg:grid-cols-2">
+    <Panel title="Pagesat" icon={CreditCard}>
+      <div className="grid gap-x-8 gap-y-4 pb-6 md:grid-cols-2">
         {payments.map((payment, i) => {
           const amountId = `payments.${i}.amount`;
           const nameId = `payments.${i}.name`;
-          const fixed = payment.id.startsWith(METHOD_ROW);
           return (
-            <div key={payment.id} className="flex items-start gap-2">
-              {fixed ? (
-                <label htmlFor={amountId} className="min-w-0 flex-1 truncate py-1.5 text-sm font-medium">{payment.name}</label>
+            <div key={payment.id}>
+              {payment.id.startsWith(METHOD_ROW) ? (
+                <label htmlFor={amountId} className="mb-1.5 block text-sm font-medium">{payment.name}</label>
               ) : (
-                <div className="min-w-0 flex-1">
-                  <TextInput
-                    id={nameId}
-                    aria-label="Emri i pagesës"
-                    placeholder="Emri i furnitorit"
-                    autoFocus={!payment.name && !payment.amount}
-                    value={payment.name}
-                    error={errors[nameId]}
-                    onValueChange={(name) => update(payment.id, { name })}
-                  />
-                  <FieldError id={nameId} message={errors[nameId]} />
-                  {!payment.name && methods.length > 0 && (
-                    <div role="group" aria-label="Zgjidh bankën" className="mt-1.5 flex flex-wrap gap-1.5">
-                      {methods.map((method) => (
-                        <Button
-                          key={method}
-                          variant="outline"
-                          size="sm"
-                          className="border-primary/40 bg-primary/5 text-primary hover:bg-primary/10 hover:text-primary"
-                          onClick={() => {
-                            update(payment.id, { name: method });
-                            document.getElementById(amountId)?.focus();
-                          }}
-                        >
-                          {method}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
+                // Only in earlier calculations, which could have payments added by hand.
+                <div className="mb-1.5 flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <TextInput
+                      id={nameId}
+                      aria-label="Emri i pagesës"
+                      placeholder="Emri i pagesës"
+                      value={payment.name}
+                      error={errors[nameId]}
+                      onValueChange={(name) => update(payment.id, { name })}
+                    />
+                    <FieldError id={nameId} message={errors[nameId]} />
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Hiq ${payment.name || "pagesën"}`}
+                    onClick={() => onChange(payments.filter((p) => p.id !== payment.id))}
+                  >
+                    <X aria-hidden />
+                  </Button>
                 </div>
               )}
-              <div className="w-40 shrink-0">
-                <MoneyInput
-                  id={amountId}
-                  aria-label={`Shuma ${payment.name || "e pagesës"}`}
-                  value={payment.amount}
-                  error={errors[amountId]}
-                  onValueChange={(amount) => update(payment.id, { amount })}
-                />
-                <FieldError id={amountId} message={errors[amountId]} />
-              </div>
-              {!fixed && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Hiq ${payment.name || "pagesën"}`}
-                  onClick={() => onChange(payments.filter((p) => p.id !== payment.id))}
-                >
-                  <X aria-hidden />
-                </Button>
-              )}
+              {/* Phone number pads have no "+". Focus must not select the text, or
+                  the next key would replace the whole sum. */}
+              <MoneyInput
+                id={amountId}
+                aria-label={`Shumat ${payment.name || "e pagesës"}`}
+                inputMode="text"
+                placeholder="2.81+18.99+22.80"
+                className="text-left"
+                onFocus={undefined}
+                onBlur={undefined}
+                value={payment.amount}
+                error={errors[amountId]}
+                onValueChange={(amount) => update(payment.id, { amount })}
+              />
+              <FieldError id={amountId} message={errors[amountId]} />
             </div>
           );
         })}
       </div>
-      <div className="flex justify-between rounded-b-lg border-t bg-primary/8 px-4 py-3 text-sm font-semibold text-primary tabular-nums">
-        <span>Totali i pagesave</span>
-        <span>{formatEUR(totalCents)}</span>
-      </div>
+      <dl className="flex flex-wrap items-end gap-x-8 gap-y-3 border-t border-foreground pt-4 tabular-nums">
+        {payments.map((payment, i) => (
+          <div key={payment.id} className="min-w-0">
+            <dt className="truncate text-sm text-muted-foreground">Totali {payment.name}</dt>
+            <dd className="mt-0.5 text-lg font-medium"><Amount cents={amounts[i].amountCents} /></dd>
+          </div>
+        ))}
+        <div className="ml-auto min-w-0 text-right">
+          <dt className="truncate text-sm font-medium">
+            Gjithsej {payments.map((p) => p.name).filter(Boolean).join(" + ")}
+          </dt>
+          <dd className="mt-0.5 text-2xl leading-7 font-semibold tracking-tight"><Amount cents={totalCents} /></dd>
+        </div>
+      </dl>
     </Panel>
   );
 }

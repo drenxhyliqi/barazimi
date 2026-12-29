@@ -1,9 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Calculator, History, Settings } from "lucide-react";
+import { ThemeSwitch } from "@/components/layout/theme-switch";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -15,15 +17,21 @@ const NAV = [
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
-    <div className="min-h-dvh bg-canvas md:flex print:block print:min-h-0 print:bg-white">
-      <aside className="flex items-center justify-between gap-2 bg-sidebar px-4 text-sidebar-foreground py-2 md:sticky md:top-0 md:h-dvh md:w-52 md:shrink-0 md:flex-col md:items-stretch md:justify-start md:gap-6 md:px-3 md:py-5 print:hidden">
-        <p className="text-sm font-semibold tracking-tight md:px-2 md:text-base">
-          VPD Store
-          <span className="hidden text-xs font-normal tracking-normal text-white/70 md:block">
-            Barazimi i arkës
-          </span>
-        </p>
-        <nav aria-label="Menyja kryesore" className="flex gap-1 md:flex-col">
+    <div className="min-h-dvh bg-background md:flex print:block print:min-h-0 print:bg-white">
+      <aside className="flex flex-wrap items-center gap-x-4 gap-y-5 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:flex-col md:flex-nowrap md:items-stretch md:gap-8 md:border-r md:border-b-0 md:px-4 md:py-6 print:hidden">
+        <div className="flex items-center gap-3 md:px-1">
+          <Image src="/logo.png" alt="" width={48} height={48} unoptimized priority className="size-10 md:size-12" />
+          <p className="text-lg leading-tight font-semibold tracking-tight">
+            VPD Center
+            <span className="block text-sm font-normal tracking-normal text-muted-foreground">
+              Barazimi i arkave
+            </span>
+          </p>
+        </div>
+        <nav
+          aria-label="Menyja kryesore"
+          className="order-last flex w-full gap-1 md:order-none md:flex-col md:gap-1.5"
+        >
           {NAV.map(({ href, label, icon: Icon }) => {
             const active = pathname === href;
             return (
@@ -32,21 +40,22 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-white/50",
-                  active
-                    ? "bg-white font-medium text-primary"
-                    : "text-white/80 hover:bg-white/10 hover:text-white",
+                  "flex flex-1 items-center justify-center gap-2 rounded-md px-1.5 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 md:flex-none md:justify-start md:gap-3 md:px-3 md:py-3 md:text-base",
+                  active ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
-                <Icon className="hidden size-4 sm:block" aria-hidden />
+                <Icon className={cn("size-5 shrink-0 md:size-6", active && "text-primary")} aria-hidden />
                 {label}
               </Link>
             );
           })}
         </nav>
-        <p className="hidden px-2 text-xs leading-relaxed text-white/70 md:mt-auto md:block">
-          Të dhënat ruhen vetëm në këtë shfletues, në këtë pajisje.
-        </p>
+        <div className="ml-auto md:mt-auto md:ml-0 md:px-2">
+          <ThemeSwitch />
+          <p className="mt-5 hidden text-xs leading-relaxed text-muted-foreground md:block">
+            Të dhënat ruhen vetëm në këtë shfletues, në këtë pajisje.
+          </p>
+        </div>
       </aside>
       <main className="min-w-0 flex-1">{children}</main>
     </div>

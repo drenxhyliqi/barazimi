@@ -120,7 +120,7 @@ export function PrintSheet({
   ];
   return (
     <article className="hidden bg-white text-[10.5pt] leading-snug text-black print:block">
-      <h1 className="mb-4 text-xl font-bold tracking-wide">VPD STORE</h1>
+      <h1 className="mb-4 text-xl font-bold tracking-wide">VPD CENTER</h1>
       <dl className="mb-5 grid grid-cols-[1fr_2fr_1fr_1.2fr] gap-4 border-y border-black py-2">
         {header.map(([label, value]) => (
           <div key={label}>
@@ -138,7 +138,12 @@ export function PrintSheet({
           <h2 className="mb-1 font-semibold">PAGESAT</h2>
           {form.payments.map((p, i) =>
             p.name || p.amount ? (
-              <Line key={p.id} label={p.name} value={formatEUR(input.payments[i].amountCents)} />
+              <div key={p.id}>
+                <Line label={p.name} value={formatEUR(input.payments[i].amountCents)} />
+                {p.amount.includes("+") && (
+                  <p className="py-[2.5px] text-[8pt] [overflow-wrap:anywhere]">{p.amount}</p>
+                )}
+              </div>
             ) : null,
           )}
           <Line label="Gjithsej" value={formatEUR(totals.paymentsCents)} bold />
@@ -152,7 +157,7 @@ export function PrintSheet({
       </div>
       <div className="grid break-inside-avoid grid-cols-2 gap-10">
         <div>
-          <h2 className="mb-1 font-semibold">VPD STORE</h2>
+          <h2 className="mb-1 font-semibold">VPD CENTER</h2>
           <Line label="ARKA" value={formatEUR(totals.arkaCents)} />
           <Line label="SISTEMI" value={formatEUR(input.sistemiCents)} />
           <Line label="DIFERENCA" value={formatSignedEUR(totals.differenceCents)} bold />

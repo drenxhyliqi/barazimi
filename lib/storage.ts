@@ -168,7 +168,7 @@ export interface ImportResult {
 export function importBackup(text: string): ImportResult {
   const backup = backupSchema.safeParse(parseJSON(text));
   if (!backup.success) {
-    throw new Error("Ky nuk është skedar i vlefshëm i VPD Store. Asgjë nuk u importua.");
+    throw new Error("Ky nuk është skedar i vlefshëm i VPD Center. Asgjë nuk u importua.");
   }
   const merged = new Map(readRecords().records.map((r) => [r.id, r]));
   const result: ImportResult = { added: 0, updated: 0, unchanged: 0 };

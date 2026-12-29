@@ -1,5 +1,5 @@
 import { centsToInput, todayISO } from "@/lib/formatting";
-import type { RecordValues } from "@/lib/validations";
+import { parseMoneySum, type RecordValues } from "@/lib/validations";
 import {
   DENOMINATIONS,
   type CashSection,
@@ -37,6 +37,12 @@ export function withBlankRow(rows: PaymentForm[]): PaymentForm[] {
   const last = rows.at(-1);
   return last && isEmptyRow(last) ? rows : [...rows, blankRow()];
 }
+
+/** Shows the sum as it was typed, as long as it still matches the saved amount. */
+const paymentForm = (payment: Payment): PaymentForm =>
+  payment.entry && parseMoneySum(payment.entry) === payment.amountCents
+    ? { id: payment.id, name: payment.name, amount: payment.entry }
+    : rowForm(payment);
 
 const rowsForm = (rows: Payment[]) => withBlankRow(rows.map(rowForm));
 
@@ -81,7 +87,7 @@ export function recordToForm(record: ReconciliationRecord): ReconciliationForm {
     shiftEnd: record.shiftEnd,
     cash1: sectionForm(record.cash1),
     cash2: sectionForm(record.cash2),
-    payments: record.payments.map(rowForm),
+    payments: record.payments.map(paymentForm),
     kthimet: rowsForm(record.kthimet),
     paFatur: rowsForm(record.paFatur),
     fatura: rowsForm(record.fatura),

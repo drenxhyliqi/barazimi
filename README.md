@@ -1,4 +1,4 @@
-# VPD Store – cash reconciliation
+# VPD Center – cash reconciliation
 
 Replaces the handwritten register sheet. Everything runs in the browser: there is no server, account or database. The interface is in Albanian.
 
@@ -13,7 +13,8 @@ Replaces the handwritten register sheet. Everything runs in the browser: there i
 
 - Banknote subtotal = denomination × quantity.
 - Section total = banknotes + HEKRA + any amounts added below it.
-- Total payments = sum of the payment methods.
+- Each bank (TEB, NLB) has one field that takes a sum such as `2.81+18.99+22.8`. Total payments = TEB + NLB.
+- A difference of up to €2.00, over or under, is fine. Beyond that, saving warns and Historiku shows a warning sign.
 - ARKA = MBARIMI ARKES + payments + FATURA + KTHIMET − PA FATUR − FILLIMI ARKES. It is calculated, never typed.
 - KTHIMET, PA FATUR and FATURA each take any number of amounts and have their own total.
 - DIFERENCA = ARKA − SISTEMI, shown once SISTEMI is entered.

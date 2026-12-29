@@ -30,6 +30,14 @@ describe("records", () => {
     const { values } = validateForm(secondSheetForm());
     expect(validateForm(recordToForm(toRecord(values!, undefined, "a"))).values).toEqual(values);
   });
+  it("keeps a typed sum after saving and reopening", () => {
+    const form = sheetForm();
+    form.payments[0].amount = "2.81+18.99+22.8";
+    saveRecord(toRecord(validateForm(form).values!, undefined, "a"));
+    const [record] = readRecords().records;
+    expect(record.payments[0].amountCents).toBe(4460);
+    expect(recordToForm(record).payments[0].amount).toBe("2.81+18.99+22.8");
+  });
   it("still reads records saved before added amounts existed", () => {
     const old = JSON.parse(JSON.stringify(makeRecord("a")));
     delete old.cash1.extras;

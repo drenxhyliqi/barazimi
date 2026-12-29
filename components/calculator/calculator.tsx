@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { FileDown, Plus, Printer, Save, Scale } from "lucide-react";
+import { FileDown, Plus, Printer, RotateCw, Save, Scale } from "lucide-react";
 import { toast } from "sonner";
 import { AmountCard } from "@/components/calculator/amount-card";
 import { ArkaFormula } from "@/components/calculator/arka-formula";
 import { CashSection } from "@/components/calculator/cash-section";
-import { differenceLabel, differenceSurface, differenceTone } from "@/components/calculator/difference";
+import { differenceAlert, differenceLabel, differenceTone } from "@/components/calculator/difference";
 import { FieldError, MoneyField } from "@/components/calculator/field";
 import { Payments } from "@/components/calculator/payments";
 import { PrintSheet } from "@/components/calculator/print-sheet";
@@ -48,7 +48,7 @@ function moveBetweenNumbers(event: KeyboardEvent<HTMLElement>) {
 function printSheet(form: ReconciliationForm) {
   // Browsers suggest the page title as the PDF file name.
   const title = document.title;
-  document.title = ["VPD Store", form.date, form.register, form.employee].filter(Boolean).join(" - ");
+  document.title = ["VPD Center", form.date, form.register, form.employee].filter(Boolean).join(" - ");
   window.addEventListener("afterprint", () => (document.title = title), { once: true });
   window.print();
 }
@@ -103,7 +103,13 @@ export function Calculator() {
     }
     setAttempted(false);
     setDraft({ form, baseline: form, recordId: record.id });
-    toast.success(recordId ? "Ndryshimet u ruajtën në këtë pajisje" : "U ruajt në këtë pajisje");
+    const saved = recordId ? "Ndryshimet u ruajtën në këtë pajisje" : "U ruajt në këtë pajisje";
+    const savedDiff = difference(record.arkaCents, record.sistemiCents);
+    if (differenceAlert(savedDiff)) {
+      toast.warning(`${saved}. Kujdes: diferenca është ${formatSignedEUR(savedDiff)}.`, { duration: 8000 });
+    } else {
+      toast.success(saved);
+    }
   }
 
   function startNew() {
@@ -126,21 +132,33 @@ export function Calculator() {
 
   return (
     <>
-      <div className="mx-auto max-w-6xl p-4 sm:p-6 print:hidden" onKeyDown={moveBetweenNumbers}>
+      <div className="mx-auto max-w-[78rem] px-4 pt-6 pb-4 sm:px-8 sm:pt-8 xl:pb-8 print:hidden" onKeyDown={moveBetweenNumbers}>
         <PageHeader
-          title={recordId ? "Barazim i ruajtur" : "Barazimi i arkës"}
+          title={recordId ? "Barazim i ruajtur" : "Barazimi i arkave"}
+          titleAction={
+            // The draft is stored as it is typed, so nothing is lost.
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Rifresko faqen"
+              title="Rifresko faqen"
+              onClick={() => window.location.reload()}
+            >
+              <RotateCw className="text-primary" aria-hidden />
+            </Button>
+          }
           description={<span role="status">{status}</span>}
         >
-          <Button variant="outline" onClick={startNew}>
+          <Button size="lg" onClick={startNew}>
             <Plus aria-hidden /> Barazim i ri
           </Button>
         </PageHeader>
 
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
-          <div className="space-y-5">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="min-w-0 space-y-6">
             <ShiftFields form={form} registers={settings.registers} errors={errors} onChange={update} />
 
-            <div className="grid items-start gap-5 lg:grid-cols-2">
+            <div className="grid items-start gap-6 lg:grid-cols-2">
               {(["cash1", "cash2"] as const).map((key) => (
                 <CashSection
                   key={key}
@@ -156,13 +174,13 @@ export function Calculator() {
 
             <Payments
               payments={form.payments}
-              methods={settings.paymentMethods}
+              amounts={input.payments}
               totalCents={totals.paymentsCents}
               errors={errors}
               onChange={(payments) => update({ payments })}
             />
 
-            <div className="grid gap-5 lg:grid-cols-3">
+            <div className="grid gap-6 lg:grid-cols-3 lg:gap-4">
               {(
                 [
                   ["fatura", "FATURA", "add", totals.faturaCents],
@@ -183,18 +201,18 @@ export function Calculator() {
               ))}
             </div>
 
-            <Panel title="VPD STORE" icon={Scale} className="border-primary/40">
+            <Panel title="VPD CENTER" icon={Scale}>
               {earlierArka !== null && (
-                <p role="note" className="border-b border-[#dcc75c] bg-[#fdf8dd] px-4 py-3 text-sm text-[#5c4a04]">
+                <p role="note" className="mb-6 rounded-lg border border-foreground px-4 py-3 text-sm">
                   Ky barazim u ruajt më herët me ARKA {formatEUR(earlierArka)}. Me formulën e tanishme del
                   ndryshe. Vlera e ruajtur ndryshon vetëm nëse i ruan ndryshimet.
                 </p>
               )}
               <ArkaFormula totals={totals} labels={settings.sectionLabels} />
-              <div className="grid items-start gap-4 p-4 sm:grid-cols-[1fr_1fr_1.3fr]">
+              <div className="grid items-start gap-5 border-t py-6 sm:grid-cols-3">
                 <div>
                   <p className="mb-1.5 text-sm leading-none font-medium">ARKA</p>
-                  <output className="flex h-10 items-center justify-end rounded-lg bg-primary/8 px-2.5 text-lg font-semibold text-primary tabular-nums">
+                  <output className="flex h-11 items-center justify-end rounded-lg bg-muted px-3 text-lg font-semibold tabular-nums">
                     {formatEUR(totals.arkaCents)}
                   </output>
                   <p className="mt-1 text-xs text-muted-foreground">Llogaritet automatikisht</p>
@@ -202,12 +220,12 @@ export function Calculator() {
                 <MoneyField
                   id="sistemi"
                   label="SISTEMI"
-                  className="h-10 md:text-base"
+                  className="h-11 font-semibold md:text-lg"
                   value={form.sistemi}
                   error={errors.sistemi}
                   onValueChange={(sistemi) => update({ sistemi })}
                 />
-                <div className={cn("rounded-lg px-4 py-3 sm:text-right", differenceSurface(diff))}>
+                <div className="sm:text-right">
                   <p className="text-sm font-medium">DIFERENCA</p>
                   <output
                     htmlFor="sistemi"
@@ -218,7 +236,7 @@ export function Calculator() {
                   <p className="text-xs">{differenceLabel(diff)}</p>
                 </div>
               </div>
-              <div className="border-t p-4">
+              <div className="border-t pt-6">
                 <Label htmlFor="notes" className="mb-1.5">Shënime (opsionale)</Label>
                 <Textarea
                   id="notes"
@@ -233,21 +251,18 @@ export function Calculator() {
             </Panel>
           </div>
 
-          <div className="space-y-3 xl:sticky xl:top-6">
-            <Summary
-              input={input}
-              totals={totals}
-              labels={settings.sectionLabels}
-            />
+          <div className="space-y-3 xl:sticky xl:top-8">
+            <Summary input={input} totals={totals} labels={settings.sectionLabels} />
             <div className="grid grid-cols-2 gap-2">
               <Button size="lg" className="col-span-2 hidden xl:inline-flex" onClick={save} disabled={!!recordId && !dirty}>
                 <Save aria-hidden /> {recordId ? "Ruaj ndryshimet" : "Ruaj"}
               </Button>
-              <Button variant="outline" onClick={() => printSheet(form)}>
+              <Button variant="outline" className="px-3" onClick={() => printSheet(form)}>
                 <Printer aria-hidden /> Printo
               </Button>
               <Button
                 variant="outline"
+                className="px-3"
                 title="Te printeri zgjidh “Save as PDF”"
                 onClick={() => printSheet(form)}
               >
@@ -260,10 +275,10 @@ export function Calculator() {
           </div>
         </div>
 
-        <div className="sticky bottom-0 z-10 -mx-4 mt-5 -mb-4 flex items-center justify-between gap-3 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 xl:hidden">
+        <div className="sticky bottom-0 z-10 -mx-4 mt-6 -mb-4 flex items-center justify-between gap-3 border-t bg-background px-4 py-3 sm:-mx-8 sm:px-8 xl:hidden">
           <p className="text-xs text-muted-foreground">
             DIFERENCA
-            <span className={cn("block text-lg leading-tight font-semibold tabular-nums", differenceTone(diff))}>
+            <span className={cn("block text-xl leading-tight font-semibold tabular-nums", differenceTone(diff))}>
               {formatSignedEUR(diff)}
             </span>
           </p>

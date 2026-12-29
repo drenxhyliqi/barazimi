@@ -1,27 +1,15 @@
-import { X } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 import { FieldError, MoneyInput, TextInput } from "@/components/calculator/field";
+import { Amount } from "@/components/ui/number-flow-trading";
 import { Button } from "@/components/ui/button";
 import { isEmptyRow, withBlankRow } from "@/lib/form";
-import { formatEUR } from "@/lib/formatting";
 import { cn } from "@/lib/utils";
 import type { FormErrors } from "@/lib/validations";
 import type { MaybeCents, PaymentForm } from "@/types/reconciliation";
 
 const EFFECTS = {
-  add: {
-    sign: "+",
-    text: "Shtohet te ARKA",
-    badge: "bg-positive text-white",
-    surface: "bg-positive/10",
-    total: "text-positive",
-  },
-  subtract: {
-    sign: "−",
-    text: "Zbritet nga ARKA",
-    badge: "bg-destructive text-white",
-    surface: "bg-destructive/10",
-    total: "text-destructive",
-  },
+  add: { sign: "+", icon: Plus, text: "Shtohet te ARKA", badge: "bg-accent text-primary" },
+  subtract: { sign: "−", icon: Minus, text: "Zbritet nga ARKA", badge: "bg-accent text-foreground" },
 };
 
 /** One category. There is always an empty line at the end, so nothing has to be "added". */
@@ -42,27 +30,27 @@ export function AmountCard({
   errors: FormErrors;
   onChange: (rows: PaymentForm[]) => void;
 }) {
-  const { sign, text, badge, surface, total } = EFFECTS[effect];
+  const { sign, icon: Icon, text, badge } = EFFECTS[effect];
   const update = (id: string, patch: Partial<PaymentForm>) =>
     onChange(withBlankRow(rows.map((row) => (row.id === id ? { ...row, ...patch } : row))));
 
   return (
-    <section aria-label={label} className="flex flex-col overflow-hidden rounded-lg border bg-background">
-      <div className={cn("flex items-center gap-3 border-b px-3 py-3", surface)}>
+    <section aria-label={label} className="flex flex-col rounded-lg border bg-card">
+      <div className="flex items-center gap-3 rounded-t-lg border-b bg-muted px-4 py-3">
         <span
           aria-hidden
-          className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-lg font-bold", badge)}
+          className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", badge)}
         >
-          {sign}
+          <Icon className="size-6" strokeWidth={2.5} />
         </span>
         <div className="min-w-0">
           <h2 className="text-base leading-tight font-semibold">{label}</h2>
-          <p className="text-xs">{text}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{text}</p>
         </div>
       </div>
 
       <div
-        className="flex-1 space-y-2 p-3"
+        className="flex-1 space-y-2.5 p-4"
         onBlur={(e) => {
           // Tidy emptied lines once the user has left the card, not while typing.
           if (e.currentTarget.contains(e.relatedTarget)) return;
@@ -78,30 +66,30 @@ export function AmountCard({
           const amountId = `${name}.${i}.amount`;
           return (
             <div key={row.id}>
-              <div className="flex items-center gap-1.5">
+              {/* Note and amount share one box, so the note has room even in a narrow card. */}
+              <div className="relative">
                 <TextInput
                   id={nameId}
                   aria-label={`${label} ${i + 1}, përshkrimi (opsional)`}
                   placeholder="Shënim"
-                  className="flex-1 px-2"
+                  className="relative h-9 rounded-b-none border-b-0 bg-muted/60 pr-9 focus-visible:z-10"
                   value={row.name}
                   error={errors[nameId]}
                   onValueChange={(value) => update(row.id, { name: value })}
                 />
-                <div className="w-32 shrink-0 lg:w-26">
-                  <MoneyInput
-                    id={amountId}
-                    aria-label={`${label} ${i + 1}, shuma`}
-                    value={row.amount}
-                    error={errors[amountId]}
-                    onValueChange={(amount) => update(row.id, { amount })}
-                  />
-                </div>
+                <MoneyInput
+                  id={amountId}
+                  aria-label={`${label} ${i + 1}, shuma`}
+                  className="rounded-t-none"
+                  value={row.amount}
+                  error={errors[amountId]}
+                  onValueChange={(amount) => update(row.id, { amount })}
+                />
                 <Button
                   variant="ghost"
                   size="icon-xs"
                   aria-label={`Fshi ${label} ${i + 1}`}
-                  className={cn(isEmptyRow(row) && "invisible")}
+                  className={cn("absolute top-1.5 right-1.5 z-20", isEmptyRow(row) && "invisible")}
                   onClick={() => onChange(withBlankRow(rows.filter((other) => other.id !== row.id)))}
                 >
                   <X aria-hidden />
@@ -114,11 +102,11 @@ export function AmountCard({
         })}
       </div>
 
-      <div className={cn("flex items-baseline justify-between border-t px-3 py-2.5 font-semibold tabular-nums", surface)}>
+      <div className="flex flex-wrap items-baseline justify-between mx-4 gap-x-2 border-t border-foreground py-3 font-semibold tabular-nums">
         <span className="text-sm">Gjithsej</span>
-        <span className={cn("text-lg", total)}>
+        <span className="text-2xl tracking-tight">
           {totalCents ? sign : ""}
-          {formatEUR(totalCents)}
+          <Amount cents={totalCents} />
         </span>
       </div>
     </section>

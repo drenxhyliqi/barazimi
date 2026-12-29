@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { banknoteSubtotal, calculate, difference, sumCents } from "@/lib/calculations";
+import { differenceAlert, differenceLabel } from "@/components/calculator/difference";
 import { blankForm } from "@/lib/form";
 import { formatDate, formatEUR, formatSignedEUR } from "@/lib/formatting";
 import { DEFAULT_SETTINGS } from "@/lib/storage";
-import { formToInput, normalizeTime, parseMoney, parseQuantity, validateForm } from "@/lib/validations";
+import { formToInput, normalizeTime, parseMoney, parseMoneySum, parseQuantity, validateForm } from "@/lib/validations";
 import { DENOMINATIONS } from "@/types/reconciliation";
 import { secondSheetForm, sheetForm } from "./fixtures";
 
@@ -88,6 +89,24 @@ describe("payments and difference", () => {
       amount,
     }));
     expect(totalsOf(form).paymentsCents).toBe(100035);
+  });
+  it("adds amounts typed as a sum", () => {
+    const cases: [string, number][] = [
+      ["2.81+18.99+22.8", 4460], ["2,81 + 18,99", 2180], ["2.81+", 281], ["36.45", 3645], ["", 0],
+    ];
+    for (const [raw, cents] of cases) expect(parseMoneySum(raw), raw).toBe(cents);
+    for (const bad of ["2.81+x", "5 10", "5-2", "1.234+1"]) expect(parseMoneySum(bad), bad).toBeNull();
+    const form = sheetForm();
+    form.payments[0].amount = "2.81+18.99+22.8";
+    form.payments[1].amount = "10+0.40";
+    expect(totalsOf(form).paymentsCents).toBe(5500);
+    form.payments[1].amount = "10+x";
+    expect(Object.keys(validateForm(form).errors!)).toEqual(["payments.1.amount"]);
+  });
+  it("alerts only beyond €2.00, over or under", () => {
+    for (const ok of [null, 0, 51, 100, -176, 200, -200]) expect(differenceAlert(ok), String(ok)).toBe(false);
+    for (const bad of [201, -201, 5000]) expect(differenceAlert(bad), String(bad)).toBe(true);
+    expect([null, 0, 51, -500].map(differenceLabel)).toEqual(["Shkruaj SISTEMI", "E barazuar", null, null]);
   });
   it("is positive, negative, zero or unknown", () => {
     expect(difference(13149, 13098)).toBe(51);
