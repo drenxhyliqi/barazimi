@@ -167,7 +167,7 @@ export function SettingsView() {
             title="Arkatarët"
             icon={Users}
             itemLabel="arkatar"
-            hint="Zgjidhen nga lista te kalkulatori. Barazimet e ruajtura nuk ndryshojnë."
+            hint="Te kalkulatori zgjidhen nga lista ose duke shkruar shkronjat e para. Barazimet e ruajtura nuk ndryshojnë."
             items={settings.employees}
             suggestions={employeeNames(records, settings.employees).slice(settings.employees.length)}
             onChange={(employees) => store({ ...settings, employees })}
