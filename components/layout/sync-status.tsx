@@ -12,6 +12,8 @@ export function useSyncUser() {
   return useSyncExternalStore(subscribeSync, readSyncUser, () => null);
 }
 
+/** Says nothing while all is well, only when records are not reaching the database. */
 export function SyncStatusText() {
-  return <span role="status">{SYNC_TEXT[useSyncStatus()]}</span>;
+  const status = useSyncStatus();
+  return <span role="status">{(status === "failed" || status === "local") && SYNC_TEXT[status]}</span>;
 }
