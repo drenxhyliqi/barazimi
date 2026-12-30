@@ -127,12 +127,12 @@ export function SettingsView() {
 
   return (
     <div className="mx-auto max-w-[78rem] px-4 py-6 sm:py-8 sm:px-8">
-      <PageHeader title="Cilësimet" description="Ndryshimet ruhen automatikisht në këtë pajisje." />
+      <PageHeader title="Cilësimet" description="Ndryshimet ruhen automatikisht." />
       <div className="max-w-4xl space-y-6">
         <Panel title="Emrat e numërimeve" icon={Banknote}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <LabelField id="cash1" label="Numërimi i parë" value={settings.sectionLabels.cash1} onSave={saveLabel("cash1")} />
-            <LabelField id="cash2" label="Numërimi i dytë" value={settings.sectionLabels.cash2} onSave={saveLabel("cash2")} />
+            <LabelField key={`cash1-${settings.sectionLabels.cash1}`} id="cash1" label="Numërimi i parë" value={settings.sectionLabels.cash1} onSave={saveLabel("cash1")} />
+            <LabelField key={`cash2-${settings.sectionLabels.cash2}`} id="cash2" label="Numërimi i dytë" value={settings.sectionLabels.cash2} onSave={saveLabel("cash2")} />
           </div>
         </Panel>
         <div className="grid items-start gap-6 sm:grid-cols-2">

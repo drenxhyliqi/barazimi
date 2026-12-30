@@ -1,10 +1,16 @@
-import { backupSchema, draftSchema, recordSchema, settingsSchema } from "@/lib/validations";
+import {
+  backupSchema, deletedSchema, draftSchema, recordSchema, settingsSchema,
+  type SyncChanges, type SyncState,
+} from "@/lib/validations";
 import { isDirty, newDraft } from "@/lib/form";
 import type { Draft, ReconciliationRecord, Settings } from "@/types/reconciliation";
 
 export const RECORDS_KEY = "vpd.records.v1";
 export const SETTINGS_KEY = "vpd.settings.v1";
 export const DRAFT_KEY = "vpd.draft.v1";
+/** Record id -> when it was deleted, so that syncing does not bring it back. */
+export const DELETED_KEY = "vpd.deleted.v1";
+export const SETTINGS_TIME_KEY = "vpd.settings.updated.v1";
 
 export const DEFAULT_SETTINGS: Settings = {
   sectionLabels: { cash1: "FILLIMI ARKES", cash2: "MBARIMI ARKES" },
@@ -32,6 +38,15 @@ export function subscribe(listener: () => void): () => void {
     listeners.delete(listener);
     window.removeEventListener("storage", listener);
   };
+}
+
+/** Changes made here by the user, as opposed to those that arrive from the database. */
+const changeListeners = new Set<() => void>();
+const localChange = () => changeListeners.forEach((listener) => listener());
+
+export function onLocalChange(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => void changeListeners.delete(listener);
 }
 
 function parseJSON(raw: string | null): unknown {
@@ -83,22 +98,46 @@ export function findRecord(id: string | null): ReconciliationRecord | undefined 
   return readRecords().records.find((r) => r.id === id);
 }
 
+function readDeleted(): Record<string, string> {
+  return deletedSchema.safeParse(parseJSON(localStorage.getItem(DELETED_KEY))).data ?? {};
+}
+
+function writeDeleted(deleted: Record<string, string>): void {
+  localStorage.setItem(DELETED_KEY, JSON.stringify(deleted));
+}
+
+function forgetDeleted(ids: string[]): void {
+  const deleted = readDeleted();
+  if (!ids.some((id) => id in deleted)) return;
+  writeDeleted(Object.fromEntries(Object.entries(deleted).filter(([id]) => !ids.includes(id))));
+}
+
+/** Now, or just after `previous` if another device's clock is ahead of this one. */
+function timeAfter(previous: string | undefined): string {
+  return new Date(Math.max(Date.now(), previous ? Date.parse(previous) + 1 : 0)).toISOString();
+}
+
 export function saveRecord(record: ReconciliationRecord): void {
   const { records } = readRecords();
-  writeRecords(
-    records.some((r) => r.id === record.id)
-      ? records.map((r) => (r.id === record.id ? record : r))
-      : [...records, record],
-  );
+  const current = records.find((r) => r.id === record.id);
+  const next =
+    current && Date.parse(record.updatedAt) <= Date.parse(current.updatedAt)
+      ? { ...record, updatedAt: timeAfter(current.updatedAt) }
+      : record;
+  writeRecords(current ? records.map((r) => (r === current ? next : r)) : [...records, next]);
+  forgetDeleted([record.id]);
+  localChange();
 }
 
 export function deleteRecord(id: string): void {
+  writeDeleted({ ...readDeleted(), [id]: timeAfter(findRecord(id)?.updatedAt) });
   writeRecords(readRecords().records.filter((r) => r.id !== id));
   // If it is open in the calculator, what is there becomes an unsaved calculation.
   const draft = readDraft();
   if (draft.recordId === id) {
     writeDraft({ form: draft.form, baseline: newDraft(readSettings()).form, recordId: null });
   }
+  localChange();
 }
 
 /* ---- Settings ---- */
@@ -120,8 +159,11 @@ export const readSettings = cached<Settings>(SETTINGS_KEY, (raw) => {
 });
 
 export function writeSettings(settings: Settings): void {
+  const time = timeAfter(localStorage.getItem(SETTINGS_TIME_KEY) ?? undefined);
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  localStorage.setItem(SETTINGS_TIME_KEY, time);
   notify();
+  localChange();
 }
 
 /* ---- Calculation in progress ---- */
@@ -171,6 +213,7 @@ export function importBackup(text: string): ImportResult {
     throw new Error("Ky nuk është skedar i vlefshëm i VPD Center. Asgjë nuk u importua.");
   }
   const merged = new Map(readRecords().records.map((r) => [r.id, r]));
+  const deleted = readDeleted();
   const result: ImportResult = { added: 0, updated: 0, unchanged: 0 };
   for (const record of backup.data.records) {
     const current = merged.get(record.id);
@@ -179,8 +222,71 @@ export function importBackup(text: string): ImportResult {
       continue;
     }
     result[current ? "updated" : "added"]++;
-    merged.set(record.id, record);
+    // Importing a deleted record restores it, so it has to be newer than the deletion.
+    const deletedAt = deleted[record.id];
+    merged.set(record.id, deletedAt ? { ...record, updatedAt: timeAfter(deletedAt) } : record);
   }
-  if (result.added + result.updated > 0) writeRecords([...merged.values()]);
+  if (result.added + result.updated > 0) {
+    writeRecords([...merged.values()]);
+    forgetDeleted(backup.data.records.map((r) => r.id));
+    localChange();
+  }
   return result;
+}
+
+/* ---- Sync with the database ---- */
+
+/**
+ * Merges everything in the database into this browser; the most recently edited
+ * version wins. Returns what the database is missing, or null if nothing. Records
+ * that exist only here are always sent, never removed: only a deletion removes one.
+ */
+export function mergeRemote(remote: SyncState): SyncChanges | null {
+  const newer = (a: string, b: string | undefined) => !b || Date.parse(a) > Date.parse(b);
+  const local = readRecords().records;
+  const records = new Map(local.map((r) => [r.id, r]));
+  const deleted = new Map(Object.entries(readDeleted()));
+  const remoteTimes = new Map(Object.entries(remote.deleted));
+  let recordsChanged = false;
+  let deletedChanged = false;
+
+  for (const record of remote.records) {
+    const { id, updatedAt } = record;
+    remoteTimes.set(id, updatedAt);
+    if (!newer(updatedAt, records.get(id)?.updatedAt) || !newer(updatedAt, deleted.get(id))) continue;
+    records.set(id, record);
+    recordsChanged = true;
+    if (deleted.delete(id)) deletedChanged = true;
+  }
+  for (const [id, at] of Object.entries(remote.deleted)) {
+    const current = records.get(id);
+    if (current && newer(current.updatedAt, at)) continue;
+    if (records.delete(id)) recordsChanged = true;
+    if (newer(at, deleted.get(id))) {
+      deleted.set(id, at);
+      deletedChanged = true;
+    }
+  }
+  if (recordsChanged) writeRecords([...records.values()]);
+  if (deletedChanged) writeDeleted(Object.fromEntries(deleted));
+
+  // Settings saved before syncing existed have no time: the database's win over them.
+  const hasSettings = localStorage.getItem(SETTINGS_KEY) !== null;
+  const settingsTime = localStorage.getItem(SETTINGS_TIME_KEY) ?? new Date(0).toISOString();
+  if (remote.settings && (!hasSettings || newer(remote.settings.updatedAt, settingsTime))) {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(remote.settings.data));
+    localStorage.setItem(SETTINGS_TIME_KEY, remote.settings.updatedAt);
+    notify();
+  }
+
+  const changes: SyncChanges = {
+    records: [...records.values()].filter((r) => newer(r.updatedAt, remoteTimes.get(r.id))),
+    deleted: Object.fromEntries([...deleted].filter(([id, at]) => newer(at, remoteTimes.get(id)))),
+    settings:
+      hasSettings && newer(settingsTime, remote.settings?.updatedAt)
+        ? { data: readSettings(), updatedAt: settingsTime }
+        : null,
+  };
+  const nothing = !changes.records.length && !Object.keys(changes.deleted).length && !changes.settings;
+  return nothing ? null : changes;
 }

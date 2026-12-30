@@ -3,9 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Calculator, History, Settings } from "lucide-react";
+import { SyncStatusText } from "@/components/layout/sync-status";
 import { ThemeSwitch } from "@/components/layout/theme-switch";
+import { startSync } from "@/lib/sync";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -16,6 +18,7 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  useEffect(startSync, []);
   return (
     <div className="min-h-dvh bg-background md:flex print:block print:min-h-0 print:bg-white">
       <aside className="flex flex-wrap items-center gap-x-4 gap-y-5 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:flex-col md:flex-nowrap md:items-stretch md:gap-8 md:border-r md:border-b-0 md:px-4 md:py-6 print:hidden">
@@ -53,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="ml-auto md:mt-auto md:ml-0 md:px-2">
           <ThemeSwitch />
           <p className="mt-5 hidden text-xs leading-relaxed text-muted-foreground md:block">
-            Të dhënat ruhen vetëm në këtë shfletues, në këtë pajisje.
+            <SyncStatusText />
           </p>
         </div>
       </aside>

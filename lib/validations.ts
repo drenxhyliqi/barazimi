@@ -340,3 +340,17 @@ export const backupSchema = z.object({
   exportedAt: z.string(),
   records: z.array(recordSchema),
 });
+
+/* ---- Sync with the database ---- */
+
+/** Deleted record id -> when it was deleted. */
+export const deletedSchema = z.record(z.string().min(1), z.iso.datetime());
+
+/** Used both for everything in the database and for the changes sent to it. */
+export const syncSchema = z.object({
+  records: z.array(recordSchema),
+  deleted: deletedSchema,
+  settings: z.object({ data: settingsSchema, updatedAt: z.iso.datetime() }).nullable(),
+});
+export type SyncState = z.infer<typeof syncSchema>;
+export type SyncChanges = SyncState;

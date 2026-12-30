@@ -1,6 +1,6 @@
 # VPD Center – cash reconciliation
 
-Replaces the handwritten register sheet. Everything runs in the browser: there is no server, account or database. The interface is in Albanian.
+Replaces the handwritten register sheet. Records are kept in the browser and synced to a Supabase database. There is no login yet. The interface is in Albanian.
 
     npm install
     npm run dev        # http://localhost:3000
@@ -23,6 +23,16 @@ Replaces the handwritten register sheet. Everything runs in the browser: there i
 
 Calculations are in `lib/calculations.ts`, input parsing in `lib/validations.ts`, and saving, export and import in `lib/storage.ts`.
 
+## Supabase
+
+1. Create a project at supabase.com and run `supabase/schema.sql` in its SQL Editor.
+2. Copy `.env.example` to `.env.local` and fill in the project URL and **secret** key.
+3. Restart the app. Records already in the browser are uploaded the first time it opens.
+
+**Do not put the app online before it has a login.** Until then `/api/sync` only answers on `localhost`, and `npm run dev` and `npm start` only listen on this computer. The check to replace is `isLocal` in `app/api/sync/route.ts`.
+
 ## Data
 
-Records are kept in the browser's localStorage, on one device. Clearing browser data deletes them, so use **Historiku → Eksporto të gjitha** regularly. Importing merges by record: nothing is deleted, and the most recently edited version wins.
+The browser's localStorage is the working copy, so saving works without internet. `lib/sync.ts` syncs it with Supabase when the app opens, after each change, when the tab is shown again and when the connection returns. The most recently edited version of a record wins. Without Supabase keys the app works from the browser alone.
+
+The calculation in progress is only kept in the browser. **Historiku → Eksporto të gjitha** still makes a backup file; importing merges by record, and restores deleted ones.

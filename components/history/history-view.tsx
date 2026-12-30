@@ -2,11 +2,12 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Download, HardDrive, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { Copy, Database, Download, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { differenceAlert } from "@/components/calculator/difference";
 import { ConfirmDialog, type Confirmation } from "@/components/layout/confirm-dialog";
 import { PageHeader } from "@/components/layout/page-header";
+import { SyncStatusText, useSyncStatus } from "@/components/layout/sync-status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +26,7 @@ import {
   writeDraft,
   type RecordsState,
 } from "@/lib/storage";
+import { sync } from "@/lib/sync";
 import type { Draft, ReconciliationRecord } from "@/types/reconciliation";
 
 const EMPTY: RecordsState = { records: [], unreadable: 0 };
@@ -33,6 +35,7 @@ export function HistoryView() {
   const router = useRouter();
   const { records, unreadable } = useSyncExternalStore(subscribe, readRecords, () => EMPTY);
   const settings = useSyncExternalStore(subscribe, readSettings, () => DEFAULT_SETTINGS);
+  const syncStatus = useSyncStatus();
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -132,13 +135,15 @@ export function HistoryView() {
         />
       </PageHeader>
 
-      <p className="mb-6 flex items-start gap-2.5 rounded-lg border bg-card px-4 py-3 text-sm">
-        <HardDrive className="size-6 shrink-0" aria-hidden />
-        <span>
-          Këto të dhëna gjenden vetëm në këtë shfletues, në këtë pajisje, jo në një bazë të përbashkët.
-          Nëse pastron të dhënat e shfletuesit, ato fshihen, prandaj eksporto rregullisht një kopje.
-        </span>
-      </p>
+      <div className="mb-6 flex items-center gap-2.5 rounded-lg border bg-card px-4 py-3 text-sm">
+        <Database className="size-6 shrink-0" aria-hidden />
+        <SyncStatusText />
+        {(syncStatus === "failed" || syncStatus === "local") && (
+          <Button variant="outline" size="sm" className="ml-auto" onClick={() => void sync()}>
+            Provo përsëri
+          </Button>
+        )}
+      </div>
       {unreadable > 0 && (
         <p role="alert" className="mb-6 rounded-lg border border-destructive/40 bg-background px-4 py-3 text-sm text-destructive">
           Disa të dhëna nuk u lexuan dhe nuk shfaqen ({unreadable}). Origjinali ruhet në këtë shfletues.
