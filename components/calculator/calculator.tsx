@@ -164,6 +164,20 @@ export function Calculator() {
   const diff = totals.differenceCents;
   const status = dirty ? "Ndryshime të paruajtura" : recordId ? "I ruajtur" : "Barazim i ri";
 
+  const saveBar = (
+    <>
+      <p className="text-xs text-muted-foreground">
+        DIFERENCA
+        <span className={cn("block text-xl leading-tight font-semibold tabular-nums", differenceTone(diff))}>
+          {formatSignedEUR(diff)}
+        </span>
+      </p>
+      <Button size="lg" className="min-w-32" onClick={save} disabled={!!recordId && !dirty}>
+        <Save aria-hidden /> {recordId ? "Ruaj ndryshimet" : "Ruaj"}
+      </Button>
+    </>
+  );
+
   return (
     <>
       <div className="mx-auto max-w-[78rem] px-4 pt-6 pb-4 sm:px-8 sm:pt-8 xl:pb-8 print:hidden" onKeyDown={moveBetweenNumbers}>
@@ -186,6 +200,11 @@ export function Calculator() {
             <Plus aria-hidden /> Barazim i ri
           </Button>
         </PageHeader>
+
+        {/* On phones the bottom belongs to the menu, so saving stays at the top. */}
+        <div className="sticky top-0 z-10 -mx-4 mb-6 flex items-center justify-between gap-3 border-y bg-background px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 sm:-mx-8 sm:px-8 md:hidden">
+          {saveBar}
+        </div>
 
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="min-w-0 space-y-6">
@@ -308,16 +327,8 @@ export function Calculator() {
           </div>
         </div>
 
-        <div className="sticky bottom-0 z-10 -mx-4 mt-6 -mb-4 flex items-center justify-between gap-3 border-t bg-background px-4 py-3 sm:-mx-8 sm:px-8 xl:hidden">
-          <p className="text-xs text-muted-foreground">
-            DIFERENCA
-            <span className={cn("block text-xl leading-tight font-semibold tabular-nums", differenceTone(diff))}>
-              {formatSignedEUR(diff)}
-            </span>
-          </p>
-          <Button size="lg" className="min-w-32" onClick={save} disabled={!!recordId && !dirty}>
-            <Save aria-hidden /> {recordId ? "Ruaj ndryshimet" : "Ruaj"}
-          </Button>
+        <div className="sticky bottom-0 z-10 -mx-4 mt-6 -mb-4 hidden items-center justify-between gap-3 border-t bg-background px-4 py-3 sm:-mx-8 sm:px-8 md:flex xl:hidden">
+          {saveBar}
         </div>
       </div>
 

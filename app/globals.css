@@ -135,8 +135,8 @@
   }
   html {
     @apply font-sans;
-    /* Keeps the focused field clear of the sticky save bar. */
-    scroll-padding-block: 2rem 6rem;
+    /* Keeps the focused field clear of the save bar, and on phones of the bottom bar. */
+    scroll-padding-block: 5rem 6rem;
   }
 }
 
