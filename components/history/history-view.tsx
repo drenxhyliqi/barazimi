@@ -2,7 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Download, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { Copy, Download, FileSpreadsheet, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { differenceAlert } from "@/components/calculator/difference";
 import { ConfirmDialog, type Confirmation } from "@/components/layout/confirm-dialog";
@@ -52,6 +52,7 @@ export function HistoryView() {
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [exporting, setExporting] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -145,14 +146,40 @@ export function HistoryView() {
     );
   }
 
-  function exportFile() {
-    const url = URL.createObjectURL(new Blob([createBackup(records)], { type: "application/json" }));
+  function download(file: Blob, name: string) {
+    const url = URL.createObjectURL(file);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `vpd-center-kopje-${todayISO()}.json`;
+    link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast.success(`Kopja u eksportua: ${records.length} ${records.length === 1 ? "barazim" : "barazime"}`);
+  }
+
+  const amount = `${records.length} ${records.length === 1 ? "barazim" : "barazime"}`;
+
+  async function exportExcel() {
+    setExporting(true);
+    try {
+      // Loaded only when needed.
+      const [{ default: writeExcelFile }, { excelSheets }] = await Promise.all([
+        import("write-excel-file/browser"),
+        import("@/lib/excel"),
+      ]);
+      const file = await writeExcelFile(excelSheets(records, settings)).toBlob();
+      download(file, `vpd-center-barazimet-${todayISO()}.xlsx`);
+      toast.success(`Excel u eksportua: ${amount}`);
+    } catch (error) {
+      console.error(error);
+      toast.error("Eksporti në Excel dështoi. Provo përsëri.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  /** The file that "Importo" reads. */
+  function exportBackup() {
+    download(new Blob([createBackup(records)], { type: "application/json" }), `vpd-center-kopje-${todayISO()}.json`);
+    toast.success(`Kopja rezervë u shkarkua: ${amount}`);
   }
 
   async function importFile(file: File) {
@@ -170,8 +197,11 @@ export function HistoryView() {
         <Button variant="outline" onClick={() => fileInput.current?.click()}>
           <Upload aria-hidden /> Importo
         </Button>
-        <Button variant="outline" onClick={exportFile} disabled={records.length === 0}>
-          <Download aria-hidden /> Eksporto të gjitha
+        <Button variant="outline" onClick={exportBackup} disabled={records.length === 0}>
+          <Download aria-hidden /> Kopje rezervë
+        </Button>
+        <Button onClick={() => void exportExcel()} disabled={records.length === 0 || exporting}>
+          <FileSpreadsheet aria-hidden /> Eksporto në Excel
         </Button>
         <input
           ref={fileInput}
