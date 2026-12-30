@@ -66,6 +66,12 @@ describe("mergeRemote", () => {
     saveRecord(record("a", LATER, "edited"));
     expect(mergeRemote(remote({ records: [record("a", FUTURE)] }))?.records[0].notes).toBe("edited");
   });
+  it("learns who saved a record without sending it again", () => {
+    saveRecord(record("a"));
+    const state = remote({ records: [{ ...record("a"), savedBy: "x@example.com" }] });
+    expect(mergeRemote(state)).toBeNull();
+    expect(readRecords().records[0].savedBy).toBe("x@example.com");
+  });
   it("uploads settings, but older undated ones give way to the database", () => {
     writeSettings({ ...DEFAULT_SETTINGS, registers: ["MINE"] });
     expect(mergeRemote(remote())?.settings?.data.registers).toEqual(["MINE"]);

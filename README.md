@@ -1,6 +1,6 @@
 # VPD Center – cash reconciliation
 
-Replaces the handwritten register sheet. Records are kept in the browser and synced to a Supabase database. There is no login yet. The interface is in Albanian.
+Replaces the handwritten register sheet. Records are kept in the browser and synced to a Supabase database. Everyone logs in with their own account. The interface is in Albanian.
 
     npm install
     npm run dev        # http://localhost:3000
@@ -29,7 +29,12 @@ Calculations are in `lib/calculations.ts`, input parsing in `lib/validations.ts`
 2. Copy `.env.example` to `.env.local` and fill in the project URL and **secret** key.
 3. Restart the app. Records already in the browser are uploaded the first time it opens.
 
-**Do not put the app online before it has a login.** Until then `/api/sync` only answers on `localhost`, and `npm run dev` and `npm start` only listen on this computer. The check to replace is `isLocal` in `app/api/sync/route.ts`.
+4. In Authentication, turn **off** "Allow new users to sign up": any account in the project can see all records.
+5. Add each worker under Authentication → Users → Add user, with "Auto Confirm User" ticked. Removing a user there ends their access.
+
+To put it online, set the same two variables on the host **before** deploying. `npm run dev` and `npm start` only listen on this computer.
+
+Without the variables there is no login and the app works from the browser alone. `proxy.ts` only sends visitors to `/login`; the check that protects the data is `currentUser` in `lib/server/auth.ts`, used by `/api/sync`. Logging out uploads what is left and then removes the records from that browser.
 
 ## Data
 

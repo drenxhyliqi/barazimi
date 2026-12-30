@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { Calculator, History, Settings } from "lucide-react";
-import { SyncStatusText } from "@/components/layout/sync-status";
+import { LogoutButton } from "@/components/layout/logout-button";
+import { SyncStatusText, useSyncUser } from "@/components/layout/sync-status";
 import { ThemeSwitch } from "@/components/layout/theme-switch";
 import { startSync } from "@/lib/sync";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,10 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  useEffect(startSync, []);
+  const user = useSyncUser();
+  const loggingIn = pathname === "/login";
+  useEffect(() => (loggingIn ? undefined : startSync()), [loggingIn]);
+  if (loggingIn) return <main className="min-h-dvh bg-background">{children}</main>;
   return (
     <div className="min-h-dvh bg-background md:flex print:block print:min-h-0 print:bg-white">
       <aside className="flex flex-wrap items-center gap-x-4 gap-y-5 border-b bg-card px-4 py-3 md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:flex-col md:flex-nowrap md:items-stretch md:gap-8 md:border-r md:border-b-0 md:px-4 md:py-6 print:hidden">
@@ -53,9 +57,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="ml-auto md:mt-auto md:ml-0 md:px-2">
+        <div className="ml-auto flex flex-wrap items-center gap-3 md:mt-auto md:ml-0 md:flex-col md:items-start md:gap-5 md:px-2">
           <ThemeSwitch />
-          <p className="mt-5 hidden text-xs leading-relaxed text-muted-foreground md:block">
+          <LogoutButton />
+          <p className="hidden text-xs leading-relaxed break-words text-muted-foreground md:block">
+            {user && <span className="block font-medium text-foreground">{user}</span>}
             <SyncStatusText />
           </p>
         </div>

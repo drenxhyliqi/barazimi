@@ -65,6 +65,8 @@ export interface ReconciliationRecord {
   arkaCents: Cents;
   sistemiCents: Cents;
   notes: string;
+  /** Email of whoever saved it last. Set by the server, so missing until synced. */
+  savedBy?: string;
 }
 
 /** Raw text exactly as typed. */

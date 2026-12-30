@@ -296,6 +296,7 @@ export const recordSchema: z.ZodType<ReconciliationRecord> = z.preprocess(upgrad
   arkaCents: z.number().int().min(-MAX_CENTS).max(MAX_CENTS),
   sistemiCents: cents,
   notes: notesText,
+  savedBy: z.string().max(254).optional(),
 }));
 
 const text = z.string();
@@ -352,5 +353,7 @@ export const syncSchema = z.object({
   deleted: deletedSchema,
   settings: z.object({ data: settingsSchema, updatedAt: z.iso.datetime() }).nullable(),
 });
+/** What the server answers: everything, and who is logged in. */
+export const syncResponseSchema = syncSchema.extend({ user: z.string() });
 export type SyncState = z.infer<typeof syncSchema>;
 export type SyncChanges = SyncState;

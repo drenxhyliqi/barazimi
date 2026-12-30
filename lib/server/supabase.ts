@@ -50,9 +50,9 @@ export async function readState(db: Database): Promise<SyncState> {
 }
 
 /** The database ignores any change older than what it already has (see supabase/schema.sql). */
-export async function writeChanges(db: Database, changes: SyncChanges): Promise<void> {
+export async function writeChanges(db: Database, changes: SyncChanges, user: string): Promise<void> {
   const rows = [
-    ...changes.records.map((r) => ({ id: r.id, data: r, updated_at: r.updatedAt })),
+    ...changes.records.map((r) => ({ id: r.id, data: { ...r, savedBy: user }, updated_at: r.updatedAt })),
     ...Object.entries(changes.deleted).map(([id, at]) => ({ id, data: null, updated_at: at })),
   ];
   if (rows.length > 0) {

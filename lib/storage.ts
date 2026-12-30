@@ -253,7 +253,11 @@ export function mergeRemote(remote: SyncState): SyncChanges | null {
   for (const record of remote.records) {
     const { id, updatedAt } = record;
     remoteTimes.set(id, updatedAt);
-    if (!newer(updatedAt, records.get(id)?.updatedAt) || !newer(updatedAt, deleted.get(id))) continue;
+    const current = records.get(id);
+    // The same version, now with the name of whoever saved it.
+    const named = current?.updatedAt === updatedAt && current.savedBy !== record.savedBy;
+    if (!named && !newer(updatedAt, current?.updatedAt)) continue;
+    if (!newer(updatedAt, deleted.get(id))) continue;
     records.set(id, record);
     recordsChanged = true;
     if (deleted.delete(id)) deletedChanged = true;
@@ -289,4 +293,12 @@ export function mergeRemote(remote: SyncState): SyncChanges | null {
   };
   const nothing = !changes.records.length && !Object.keys(changes.deleted).length && !changes.settings;
   return nothing ? null : changes;
+}
+
+/** For logging out. Text that could not be read is kept, as it exists nowhere else. */
+export function clearLocalData(): void {
+  for (const key of [RECORDS_KEY, SETTINGS_KEY, SETTINGS_TIME_KEY, DELETED_KEY, DRAFT_KEY]) {
+    localStorage.removeItem(key);
+  }
+  notify();
 }

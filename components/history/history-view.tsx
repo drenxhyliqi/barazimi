@@ -188,6 +188,7 @@ export function HistoryView() {
                 <th scope="col" className="text-right">{settings.sectionLabels.cash1}</th>
                 <th scope="col" className="text-right">{settings.sectionLabels.cash2}</th>
                 <th scope="col" className="text-right">Diferenca</th>
+                <th scope="col">Ruajtur nga</th>
                 <th scope="col"><span className="sr-only">Veprime</span></th>
               </tr>
             </thead>
@@ -219,6 +220,9 @@ export function HistoryView() {
                         {differenceAlert(diff) && <TriangleAlert className="size-4" aria-label="Kujdes, mbi €2" />}
                         {diff === 0 ? "E barazuar" : formatSignedEUR(diff)}
                       </span>
+                    </td>
+                    <td className="max-w-40 truncate text-muted-foreground" title={record.savedBy}>
+                      {record.savedBy?.split("@")[0] ?? "–"}
                     </td>
                     <td>
                       <div className="flex justify-end gap-1">
