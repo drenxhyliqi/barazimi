@@ -16,19 +16,18 @@ type ShiftField = "employee" | "register" | "date" | "shiftStart" | "shiftEnd";
 
 export function ShiftFields({
   form,
+  employees,
   registers,
   errors,
   onChange,
 }: {
   form: ReconciliationForm;
+  /** Registered cashiers; while there are none, the name is typed. */
+  employees: string[];
   registers: string[];
   errors: FormErrors;
   onChange: (patch: Partial<Pick<ReconciliationForm, ShiftField>>) => void;
 }) {
-  // A saved record may use a register that has since been removed from Settings.
-  const options =
-    form.register && !registers.includes(form.register) ? [form.register, ...registers] : registers;
-
   const field = (name: ShiftField, label: string, type: "text" | "date" | "time", className: string) => (
     <div className={className}>
       <Label htmlFor={name} className="mb-1.5">{label}</Label>
@@ -51,31 +50,42 @@ export function ShiftFields({
     </div>
   );
 
+  const select = (name: "employee" | "register", label: string, names: string[]) => {
+    // A saved record may use a name that has since been removed from Settings.
+    const options = form[name] && !names.includes(form[name]) ? [form[name], ...names] : names;
+    return (
+      <>
+        <Label htmlFor={name} className="mb-1.5">{label}</Label>
+        <Select value={form[name] || null} onValueChange={(value) => onChange({ [name]: value ?? "" })}>
+          <SelectTrigger
+            id={name}
+            className="w-full"
+            aria-invalid={errors[name] ? true : undefined}
+            aria-describedby={errors[name] ? `${name}-error` : undefined}
+          >
+            <SelectValue placeholder="Zgjidh" />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((option) => (
+              <SelectItem key={option} value={option}>{option}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <FieldError id={name} message={errors[name]} />
+      </>
+    );
+  };
+
   return (
     <Panel title="Ndërrimi" icon={Clock}>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-6">
-        {field("employee", "Emri i arkatarit", "text", "col-span-2 sm:col-span-4")}
+        {employees.length === 0 ? (
+          field("employee", "Emri i arkatarit", "text", "col-span-2 sm:col-span-4")
+        ) : (
+          <div className="col-span-2 sm:col-span-4">{select("employee", "Emri i arkatarit", employees)}</div>
+        )}
         <div className="max-[379px]:col-span-2 sm:col-span-2">
-          <Label htmlFor="register" className="mb-1.5">Arka</Label>
-          <Select
-            value={form.register || null}
-            onValueChange={(value) => onChange({ register: value ?? "" })}
-          >
-            <SelectTrigger
-              id="register"
-              className="w-full"
-              aria-invalid={errors.register ? true : undefined}
-              aria-describedby={errors.register ? "register-error" : undefined}
-            >
-              <SelectValue placeholder="Zgjidh" />
-            </SelectTrigger>
-            <SelectContent>
-              {options.map((name) => (
-                <SelectItem key={name} value={name}>{name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FieldError id="register" message={errors.register} />
+          {select("register", "Arka", registers)}
         </div>
         {field("date", "Data", "date", "max-[379px]:col-span-2 sm:col-span-2")}
         {field("shiftStart", "Ora e fillimit", "time", "sm:col-span-2")}

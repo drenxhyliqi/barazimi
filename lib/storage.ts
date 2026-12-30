@@ -14,6 +14,7 @@ export const SETTINGS_TIME_KEY = "vpd.settings.updated.v1";
 
 export const DEFAULT_SETTINGS: Settings = {
   sectionLabels: { cash1: "FILLIMI ARKES", cash2: "MBARIMI ARKES" },
+  employees: [],
   registers: ["ARKA 1", "ARKA 2", "ARKA 3", "ARKA 4"],
   paymentMethods: ["TEB", "NLB"],
 };

@@ -109,6 +109,8 @@ export interface Draft {
 
 export interface Settings {
   sectionLabels: Record<SectionKey, string>;
+  /** Registered cashiers. While empty, the name is typed by hand. */
+  employees: string[];
   registers: string[];
   paymentMethods: string[];
 }

@@ -1,15 +1,18 @@
 "use client";
 
 import { useState, useSyncExternalStore, type FormEvent } from "react";
-import { Banknote, CreditCard, Plus, Store, X, type LucideIcon } from "lucide-react";
+import { Banknote, CreditCard, Plus, Store, Users, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/page-header";
 import { Panel } from "@/components/layout/panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DEFAULT_SETTINGS, readSettings, subscribe, writeSettings } from "@/lib/storage";
+import { employeeNames } from "@/lib/statistics";
+import { DEFAULT_SETTINGS, readRecords, readSettings, subscribe, writeSettings, type RecordsState } from "@/lib/storage";
 import type { SectionKey, Settings } from "@/types/reconciliation";
+
+const EMPTY: RecordsState = { records: [], unreadable: 0 };
 
 function store(settings: Settings) {
   try {
@@ -26,6 +29,7 @@ function NameList({
   hint,
   itemLabel,
   items,
+  suggestions = [],
   onChange,
 }: {
   title: string;
@@ -33,6 +37,8 @@ function NameList({
   hint: string;
   itemLabel: string;
   items: string[];
+  /** Names to add with one press. */
+  suggestions?: string[];
   onChange: (items: string[]) => void;
 }) {
   const [name, setName] = useState("");
@@ -53,7 +59,8 @@ function NameList({
 
   return (
     <Panel title={title} icon={icon}>
-      <ul className="-mt-3 divide-y">
+      {items.length === 0 && <p className="pb-5 text-sm text-muted-foreground">Ende nuk ka asnjë.</p>}
+      <ul className={items.length > 0 ? "-mt-3 divide-y" : "hidden"}>
         {items.map((item) => (
           <li key={item} className="flex items-center justify-between gap-2 py-2 text-sm font-medium">
             <span className="min-w-0 truncate">{item}</span>
@@ -89,6 +96,25 @@ function NameList({
           {error || hint}
         </p>
       </form>
+      {suggestions.length > 0 && (
+        <div className="mt-5 border-t pt-4">
+          <p className="mb-2.5 text-xs text-muted-foreground">Nga historiku, ende të paregjistruar:</p>
+          <div className="flex flex-wrap gap-2">
+            {suggestions.map((suggestion) => (
+              <Button
+                key={suggestion}
+                variant="outline"
+                size="sm"
+                className="max-w-full pointer-coarse:h-10"
+                aria-label={`Regjistro ${suggestion}`}
+                onClick={() => onChange([...items, suggestion])}
+              >
+                <Plus aria-hidden /> <span className="truncate">{suggestion}</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
     </Panel>
   );
 }
@@ -122,6 +148,7 @@ function LabelField({ id, label, value, onSave }: {
 
 export function SettingsView() {
   const settings = useSyncExternalStore(subscribe, readSettings, () => DEFAULT_SETTINGS);
+  const { records } = useSyncExternalStore(subscribe, readRecords, () => EMPTY);
   const saveLabel = (key: SectionKey) => (value: string) =>
     store({ ...settings, sectionLabels: { ...settings.sectionLabels, [key]: value } });
 
@@ -136,6 +163,15 @@ export function SettingsView() {
           </div>
         </Panel>
         <div className="grid items-start gap-6 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+          <NameList
+            title="Arkatarët"
+            icon={Users}
+            itemLabel="arkatar"
+            hint="Zgjidhen nga lista te kalkulatori. Barazimet e ruajtura nuk ndryshojnë."
+            items={settings.employees}
+            suggestions={employeeNames(records, settings.employees).slice(settings.employees.length)}
+            onChange={(employees) => store({ ...settings, employees })}
+          />
           <NameList
             title="Arkat"
             icon={Store}

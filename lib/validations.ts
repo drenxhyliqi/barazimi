@@ -330,6 +330,8 @@ export const draftSchema = z.object({
 
 export const settingsSchema = z.object({
   sectionLabels: z.object({ cash1: requiredText, cash2: requiredText }),
+  // Settings saved before cashiers could be registered do not have this.
+  employees: z.array(requiredText).default([]),
   registers: z.array(requiredText),
   paymentMethods: z.array(requiredText),
 });

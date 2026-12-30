@@ -174,9 +174,30 @@ export interface Group extends Summary {
   name: string;
 }
 
-/** Totals per register or cashier, highest ARKA first. "arta" and "Arta " are one person. */
+/** "arta" and "Arta " are the same person. */
+const nameKey = (name: string) => name.trim().toLocaleLowerCase();
+
+/** Registered cashiers first, then any other names found in the records. */
+export function employeeNames(records: ReconciliationRecord[], registered: string[]): string[] {
+  const names = new Map(registered.map((name) => [nameKey(name), name]));
+  const others = records.map((r) => r.employee.trim()).sort((a, b) => a.localeCompare(b));
+  for (const name of others) if (!names.has(nameKey(name))) names.set(nameKey(name), name);
+  return [...names.values()];
+}
+
+export const byEmployee = (records: ReconciliationRecord[], name: string) =>
+  records.filter((r) => nameKey(r.employee) === nameKey(name));
+
+/** A summary for every registered cashier, also those without any, and anyone else with records. */
+export function employeeSummaries(records: ReconciliationRecord[], registered: string[]): Group[] {
+  return employeeNames(records, registered)
+    .map((name) => ({ name, ...summarize(byEmployee(records, name)) }))
+    .sort((a, b) => b.arkaCents - a.arkaCents);
+}
+
+/** Totals per register or cashier, highest ARKA first. */
 export function groupTotals(records: ReconciliationRecord[], field: "employee" | "register"): Group[] {
-  const groups = groupBy(records, (r) => r[field].trim().toLocaleLowerCase());
+  const groups = groupBy(records, (r) => nameKey(r[field]));
   return [...groups.values()]
     .map((group) => ({ name: group[0][field].trim(), ...summarize(group) }))
     .sort((a, b) => b.arkaCents - a.arkaCents);

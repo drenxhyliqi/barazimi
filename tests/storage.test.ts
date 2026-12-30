@@ -103,6 +103,15 @@ describe("settings", () => {
   });
 });
 
+describe("employees setting", () => {
+  it("is empty in settings saved before it existed", () => {
+    const old: Partial<typeof DEFAULT_SETTINGS> = { ...DEFAULT_SETTINGS, registers: ["X"] };
+    delete old.employees;
+    localStorage.setItem("vpd.settings.v1", JSON.stringify(old));
+    expect(readSettings()).toMatchObject({ employees: [], registers: ["X"] });
+  });
+});
+
 describe("backup", () => {
   it("round-trips to another device and is safe to repeat", () => {
     const file = createBackup([makeRecord("a"), makeRecord("b")]);

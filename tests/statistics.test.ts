@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toRecord } from "@/lib/form";
 import {
-  arkaShares, best, buckets, groupTotals, inPeriod, niceTicks, periodLabel, previousArka, shiftDate, summarize,
+  arkaShares, best, buckets, byEmployee, employeeNames, employeeSummaries, groupTotals, inPeriod, niceTicks, periodLabel, previousArka, shiftDate, summarize,
 } from "@/lib/statistics";
 import { validateForm } from "@/lib/validations";
 import type { ReconciliationRecord } from "@/types/reconciliation";
@@ -93,5 +93,20 @@ describe("niceTicks", () => {
     expect(niceTicks([-1362, 1551])).toEqual([-2000, -1000, 0, 1000, 2000]);
     expect(niceTicks([0, 0])).toEqual([0, 100]);
     expect(niceTicks([-50])).toEqual([-100, 0]);
+  });
+});
+
+describe("employees", () => {
+  const list = [
+    record("2026-01-01", 100, 100, { employee: "arta " }), record("2026-01-02", 300, 700, { employee: "Beni" }),
+    record("2026-01-03", 250, 250, { employee: "Arta" }),
+  ];
+  it("lists registered names first and adds others once", () => {
+    expect(employeeNames(list, ["Drita", "Arta"])).toEqual(["Drita", "Arta", "Beni"]);
+  });
+  it("sums up each one, including those without records", () => {
+    expect(employeeSummaries(list, ["Drita", "Arta"]).map((e) => [e.name, e.count, e.arkaCents, e.differenceCents, e.withinTolerance]))
+      .toEqual([["Arta", 2, 350, 0, 2], ["Beni", 1, 300, -400, 0], ["Drita", 0, 0, 0, 0]]);
+    expect(byEmployee(list, "ARTA")).toHaveLength(2);
   });
 });

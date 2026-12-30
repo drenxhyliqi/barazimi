@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BucketChart, RankedBars, Ring, SharesChart } from "@/components/statistics/charts";
+import { BucketChart, RankedBars, percent, Ring, SharesChart } from "@/components/statistics/charts";
 import { changePercent, type Statistics } from "@/components/statistics/statistics-view";
 import { formatDate, formatEUR, formatSignedEUR, todayISO } from "@/lib/formatting";
 import type { Period } from "@/lib/statistics";
@@ -28,6 +28,7 @@ export function PrintReport({ stats, period }: { stats: Statistics; period: Peri
         <div>
           <p className="text-sm">VPD Center</p>
           <h1 className="text-xl font-semibold">Statistikat: {stats.label}</h1>
+          {stats.employee && <p className="mt-0.5 text-sm">Arkatari: {stats.employee}</p>}
         </div>
         <p>Printuar më {formatDate(todayISO())}</p>
       </header>
@@ -61,7 +62,7 @@ export function PrintReport({ stats, period }: { stats: Statistics; period: Peri
             </div>
           </Block>
           <Block title="Sipas arkave"><RankedBars groups={stats.registers} /></Block>
-          <Block title="Sipas arkatarëve"><RankedBars groups={stats.employees} /></Block>
+          {stats.employee === null && <Block title="Sipas arkatarëve"><RankedBars groups={stats.employees} /></Block>}
         </div>
         <Block title="Pagesat dhe faturat">
           <dl className="grid grid-cols-4 gap-3 tabular-nums">
@@ -70,6 +71,32 @@ export function PrintReport({ stats, period }: { stats: Statistics; period: Peri
             ))}
           </dl>
         </Block>
+        {stats.employee === null && (
+          <section>
+            <h2 className="mb-1 text-sm font-semibold">Përmbledhje për çdo arkatar</h2>
+            <table className="w-full tabular-nums">
+              <thead>
+                <tr className="border-b border-black text-right [&>th]:py-1 [&>th]:font-medium">
+                  <th className="text-left!">Arkatari</th>
+                  <th>Barazime</th><th>ARKA</th><th>DIFERENCA</th><th>Mbi</th><th>Nën</th><th>Saktësia</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.employeeSummaries.map((row) => (
+                  <tr key={row.name} className="break-inside-avoid border-b text-right [&>td]:py-1">
+                    <td className="text-left">{row.name}</td>
+                    <td>{row.count}</td>
+                    <td>{formatEUR(row.arkaCents)}</td>
+                    <td>{formatSignedEUR(row.differenceCents)}</td>
+                    <td>{formatSignedEUR(row.overCents)}</td>
+                    <td>{formatEUR(row.underCents)}</td>
+                    <td>{row.count ? percent(row.withinTolerance, row.count) : "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
         <section>
           <h2 className="mb-1 text-sm font-semibold">Të gjitha shifrat</h2>
           <table className="w-full tabular-nums">

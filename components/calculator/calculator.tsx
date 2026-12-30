@@ -189,7 +189,7 @@ export function Calculator() {
 
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="min-w-0 space-y-6">
-            <ShiftFields form={form} registers={settings.registers} errors={errors} onChange={update} />
+            <ShiftFields form={form} employees={settings.employees} registers={settings.registers} errors={errors} onChange={update} />
 
             <div className="grid items-start gap-6 lg:grid-cols-2">
               {(["cash1", "cash2"] as const).map((key) => (
