@@ -95,9 +95,12 @@ describe("draft", () => {
 
 describe("settings", () => {
   it("updates earlier defaults but keeps custom values", () => {
-    writeSettings({ ...DEFAULT_SETTINGS, registers: ["ARKA 1", "ARKA 2", "ARKA 3"], sectionLabels: { cash1: "Numërimi 1", cash2: "Mbyllja" } });
+    const old = { registers: ["ARKA 1", "ARKA 2", "ARKA 3"], paymentMethods: ["TEB"], sectionLabels: { cash1: "Numërimi 1", cash2: "Mbyllja" } };
+    localStorage.setItem("vpd.settings.v1", JSON.stringify(old));
     expect(readSettings().sectionLabels).toEqual({ cash1: "FILLIMI ARKES", cash2: "Mbyllja" });
     expect(readSettings().registers).toHaveLength(4);
+    writeSettings({ ...DEFAULT_SETTINGS, registers: ["ARKA 1", "ARKA 2", "ARKA 3"] });
+    expect(readSettings().registers).toHaveLength(3);
     writeSettings({ ...DEFAULT_SETTINGS, registers: ["ARKA 1"] });
     expect(readSettings().registers).toEqual(["ARKA 1"]);
   });

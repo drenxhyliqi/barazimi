@@ -28,7 +28,7 @@ export function LogoutButton() {
     if (!isDirty(readDraft())) return void leave();
     setConfirmation({
       title: "Të fshihen të dhënat e paruajtura?",
-      description: "Kalkulatori ka të dhëna që nuk janë ruajtur në Historik. Nëse del, ato fshihen.",
+      description: "Te Barazimi ka të dhëna që nuk janë ruajtur në Historik. Nëse del, ato fshihen.",
       action: "Fshi dhe dil",
       onConfirm: () => void leave(),
     });

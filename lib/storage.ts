@@ -144,14 +144,16 @@ export function deleteRecord(id: string): void {
 /* ---- Settings ---- */
 
 export const readSettings = cached<Settings>(SETTINGS_KEY, (raw) => {
-  const result = settingsSchema.safeParse(parseJSON(raw));
+  const stored = parseJSON(raw);
+  const result = settingsSchema.safeParse(stored);
   if (!result.success) return DEFAULT_SETTINGS;
   // Saved settings may still hold earlier defaults; anything customised is kept.
   const { sectionLabels, registers } = result.data;
   const { cash1, cash2 } = sectionLabels;
   return {
     ...result.data,
-    registers: registers.join() === "ARKA 1,ARKA 2,ARKA 3" ? DEFAULT_SETTINGS.registers : registers,
+    // Settings that know about cashiers are recent: there, three registers is a choice.
+    registers: !("employees" in (stored as object)) && registers.join() === "ARKA 1,ARKA 2,ARKA 3" ? DEFAULT_SETTINGS.registers : registers,
     sectionLabels: {
       cash1: OLD_LABELS.includes(cash1) ? DEFAULT_SETTINGS.sectionLabels.cash1 : cash1,
       cash2: OLD_LABELS.includes(cash2) ? DEFAULT_SETTINGS.sectionLabels.cash2 : cash2,

@@ -2,12 +2,12 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Database, Download, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { Copy, Download, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { differenceAlert } from "@/components/calculator/difference";
 import { ConfirmDialog, type Confirmation } from "@/components/layout/confirm-dialog";
 import { PageHeader } from "@/components/layout/page-header";
-import { SyncStatusText, useSyncStatus } from "@/components/layout/sync-status";
+import { useSyncStatus } from "@/components/layout/sync-status";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +26,7 @@ import {
   writeDraft,
   type RecordsState,
 } from "@/lib/storage";
-import { sync } from "@/lib/sync";
+import { SYNC_TEXT, sync } from "@/lib/sync";
 import { cn } from "@/lib/utils";
 import type { Draft, ReconciliationRecord } from "@/types/reconciliation";
 
@@ -84,7 +84,7 @@ export function HistoryView() {
     if (!isDirty(readDraft())) return go();
     setConfirmation({
       title: "Të fshihen të dhënat e paruajtura?",
-      description: "Kalkulatori ka të dhëna të paruajtura. Hapja e këtij barazimi i zëvendëson ato.",
+      description: "Te Barazimi ka të dhëna të paruajtura. Hapja e këtij barazimi i zëvendëson ato.",
       action: "Fshi dhe hap",
       onConfirm: go,
     });
@@ -187,15 +187,16 @@ export function HistoryView() {
         />
       </PageHeader>
 
-      <div className="mb-6 flex items-center gap-2.5 rounded-lg border bg-card px-4 py-3 text-sm">
-        <Database className="size-6 shrink-0" aria-hidden />
-        <SyncStatusText />
-        {(syncStatus === "failed" || syncStatus === "local") && (
+      {/* Only when something is wrong: these records are not in the database yet. */}
+      {(syncStatus === "failed" || syncStatus === "local") && (
+        <div role="alert" className="mb-6 flex items-center gap-2.5 rounded-lg border bg-card px-4 py-3 text-sm">
+          <TriangleAlert className="size-6 shrink-0 text-primary" aria-hidden />
+          <span>{SYNC_TEXT[syncStatus]}</span>
           <Button variant="outline" size="sm" className="ml-auto" onClick={() => void sync()}>
             Provo përsëri
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       {unreadable > 0 && (
         <p role="alert" className="mb-6 rounded-lg border border-destructive/40 bg-background px-4 py-3 text-sm text-destructive">
           Disa të dhëna nuk u lexuan dhe nuk shfaqen ({unreadable}). Origjinali ruhet në këtë shfletues.
@@ -267,7 +268,7 @@ export function HistoryView() {
         {visible.length === 0 ? (
           <p className="px-4 py-20 text-center text-sm text-muted-foreground">
             {records.length === 0
-              ? "Ende nuk ka asgjë të ruajtur. Barazimet që ruan te kalkulatori shfaqen këtu."
+              ? "Ende nuk ka asgjë të ruajtur. Barazimet që ruan te Barazimi shfaqen këtu."
               : "Asnjë barazim nuk përputhet me filtrat."}
           </p>
         ) : (

@@ -12,7 +12,7 @@ import { startSync } from "@/lib/sync";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", label: "Kalkulatori", icon: Calculator },
+  { href: "/", label: "Barazimi", icon: Calculator },
   { href: "/history", label: "Historiku", icon: History },
   { href: "/statistics", label: "Statistikat", icon: ChartColumn },
   { href: "/settings", label: "Cilësimet", icon: Settings },

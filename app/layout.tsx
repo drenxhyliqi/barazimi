@@ -9,7 +9,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "lat
 
 export const metadata: Metadata = {
   title: { default: "VPD Center – Barazimi i arkave", template: "%s – VPD Center" },
-  description: "Kalkulatori për barazimin e arkave në VPD Center",
+  description: "Barazimi i arkave në VPD Center",
 };
 
 /** Lets the bottom bar reach the edge on phones without a home button; it adds its own space. */

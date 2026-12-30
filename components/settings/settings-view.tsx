@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, type FormEvent } from "react";
-import { Banknote, CreditCard, Plus, Store, Users, X, type LucideIcon } from "lucide-react";
+import { Banknote, Check, CreditCard, Pencil, Plus, Store, Users, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/page-header";
 import { Panel } from "@/components/layout/panel";
@@ -21,6 +21,55 @@ function store(settings: Settings) {
   } catch {
     toast.error("Nuk u ruajt: shfletuesi nuk e pranoi ndryshimin.");
   }
+}
+
+function nameProblem(name: string, others: string[]): string | null {
+  if (!name) return "Shkruaj një emër";
+  const taken = others.some((other) => other.toLowerCase() === name.toLowerCase());
+  return taken ? "Është tashmë në listë" : null;
+}
+
+/** Enter saves and Escape cancels. */
+function RenameField({ name, others, onSave, onCancel }: {
+  name: string;
+  others: string[];
+  onSave: (name: string) => void;
+  onCancel: () => void;
+}) {
+  const [text, setText] = useState(name);
+  const [error, setError] = useState("");
+  return (
+    <form
+      className="min-w-0 flex-1"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const problem = nameProblem(text.trim(), others);
+        if (problem) setError(problem);
+        else onSave(text.trim());
+      }}
+    >
+      <div className="flex items-center gap-1">
+        <Input
+          autoFocus
+          aria-label={`Emri i ri për ${name}`}
+          value={text}
+          maxLength={40}
+          autoComplete="off"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "rename-error" : undefined}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError("");
+          }}
+          onKeyDown={(e) => e.key === "Escape" && onCancel()}
+        />
+        <Button type="submit" size="icon" title="Ruaj emrin" aria-label="Ruaj emrin"><Check aria-hidden /></Button>
+        <Button variant="ghost" size="icon" title="Anulo" aria-label="Anulo" onClick={onCancel}><X aria-hidden /></Button>
+      </div>
+      {error && <p id="rename-error" role="alert" className="mt-1.5 text-xs font-normal text-destructive">{error}</p>}
+    </form>
+  );
 }
 
 function NameList({
@@ -43,15 +92,14 @@ function NameList({
 }) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
   const inputId = `new-${itemLabel.replace(/\s/g, "-")}`;
 
   function add(event: FormEvent) {
     event.preventDefault();
     const value = name.trim();
-    if (!value) return setError("Shkruaj një emër");
-    if (items.some((item) => item.toLowerCase() === value.toLowerCase())) {
-      return setError("Është tashmë në listë");
-    }
+    const problem = nameProblem(value, items);
+    if (problem) return setError(problem);
     onChange([...items, value]);
     setName("");
     setError("");
@@ -63,15 +111,43 @@ function NameList({
       <ul className={items.length > 0 ? "-mt-3 divide-y" : "hidden"}>
         {items.map((item) => (
           <li key={item} className="flex items-center justify-between gap-2 py-2 text-sm font-medium">
-            <span className="min-w-0 truncate">{item}</span>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Hiq ${item}`}
-              onClick={() => onChange(items.filter((other) => other !== item))}
-            >
-              <X aria-hidden />
-            </Button>
+            {editing === item ? (
+              <RenameField
+                name={item}
+                others={items.filter((other) => other !== item)}
+                onSave={(next) => {
+                  if (next !== item) onChange(items.map((other) => (other === item ? next : other)));
+                  setEditing(null);
+                }}
+                onCancel={() => setEditing(null)}
+              />
+            ) : (
+              <>
+                <span className="min-w-0 truncate">{item}</span>
+                <span className="flex shrink-0 gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="pointer-coarse:size-10"
+                    title="Ndrysho emrin"
+                    aria-label={`Ndrysho emrin e ${item}`}
+                    onClick={() => setEditing(item)}
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="pointer-coarse:size-10"
+                    title="Hiq"
+                    aria-label={`Hiq ${item}`}
+                    onClick={() => onChange(items.filter((other) => other !== item))}
+                  >
+                    <X aria-hidden />
+                  </Button>
+                </span>
+              </>
+            )}
           </li>
         ))}
       </ul>
@@ -167,7 +243,7 @@ export function SettingsView() {
             title="Arkatarët"
             icon={Users}
             itemLabel="arkatar"
-            hint="Te kalkulatori zgjidhen nga lista ose duke shkruar shkronjat e para. Barazimet e ruajtura nuk ndryshojnë."
+            hint="Te Barazimi zgjidhen nga lista ose duke shkruar shkronjat e para. Barazimet e ruajtura nuk ndryshojnë."
             items={settings.employees}
             suggestions={employeeNames(records, settings.employees).slice(settings.employees.length)}
             onChange={(employees) => store({ ...settings, employees })}
@@ -176,7 +252,7 @@ export function SettingsView() {
             title="Arkat"
             icon={Store}
             itemLabel="arkë"
-            hint="Barazimet e ruajtura e mbajnë arkën e tyre."
+            hint="Barazimet e ruajtura e mbajnë emrin që kishte arka atëherë."
             items={settings.registers}
             onChange={(registers) => store({ ...settings, registers })}
           />
