@@ -55,7 +55,7 @@ export function ShiftFields({
     <Panel title="Ndërrimi" icon={Clock}>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-6">
         {field("employee", "Emri i arkatarit", "text", "col-span-2 sm:col-span-4")}
-        <div className="sm:col-span-2">
+        <div className="max-[379px]:col-span-2 sm:col-span-2">
           <Label htmlFor="register" className="mb-1.5">Arka</Label>
           <Select
             value={form.register || null}
@@ -77,7 +77,7 @@ export function ShiftFields({
           </Select>
           <FieldError id="register" message={errors.register} />
         </div>
-        {field("date", "Data", "date", "sm:col-span-2")}
+        {field("date", "Data", "date", "max-[379px]:col-span-2 sm:col-span-2")}
         {field("shiftStart", "Ora e fillimit", "time", "sm:col-span-2")}
         {field("shiftEnd", "Ora e mbarimit", "time", "sm:col-span-2")}
       </div>

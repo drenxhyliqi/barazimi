@@ -1,0 +1,13 @@
+import type { Metadata } from "next";
+import { ClientOnly } from "@/components/layout/client-only";
+import { StatisticsView } from "@/components/statistics/statistics-view";
+
+export const metadata: Metadata = { title: "Statistikat" };
+
+export default function StatisticsPage() {
+  return (
+    <ClientOnly>
+      <StatisticsView />
+    </ClientOnly>
+  );
+}

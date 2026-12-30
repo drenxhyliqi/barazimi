@@ -135,7 +135,7 @@ export function SettingsView() {
             <LabelField key={`cash2-${settings.sectionLabels.cash2}`} id="cash2" label="Numërimi i dytë" value={settings.sectionLabels.cash2} onSave={saveLabel("cash2")} />
           </div>
         </Panel>
-        <div className="grid items-start gap-6 sm:grid-cols-2">
+        <div className="grid items-start gap-6 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
           <NameList
             title="Arkat"
             icon={Store}

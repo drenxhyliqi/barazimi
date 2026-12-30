@@ -36,8 +36,8 @@ export function LogoutButton() {
 
   return (
     <>
-      <Button variant="outline" onClick={ask} disabled={busy} title={user ?? undefined}>
-        <LogOut aria-hidden /> {busy ? "Duke dalë…" : "Dil"}
+      <Button variant="outline" onClick={ask} disabled={busy} title={user ?? undefined} className="max-sm:size-10 max-sm:px-0">
+        <LogOut aria-hidden /> <span className="max-sm:sr-only">{busy ? "Duke dalë…" : "Dil"}</span>
       </Button>
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </>

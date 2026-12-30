@@ -79,11 +79,13 @@
   --border: oklch(0.89 0.015 68);
   --input: oklch(0.62 0.005 60);
   --ring: oklch(0.4 0.005 60);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Checked together for colour blindness and contrast, in this order: cash, then
+     banks. chart-5 is for "others" and for columns that are not highlighted. */
+  --chart-1: #e11218;
+  --chart-2: #257de0;
+  --chart-3: #f2a600;
+  --chart-4: #00b894;
+  --chart-5: #a39b94;
   --radius: 0.375rem;
   --sidebar: oklch(0.29 0.085 264);
   --sidebar-foreground: oklch(0.97 0.01 258);
@@ -118,6 +120,10 @@
   --border: oklch(0.28 0.004 60);
   --input: oklch(0.51 0.005 60);
   --ring: oklch(0.8 0.005 60);
+  --chart-2: #338ced;
+  --chart-3: #d28e05;
+  --chart-4: #00a888;
+  --chart-5: #6f6862;
 }
 
 @layer base {
@@ -154,6 +160,20 @@
     background: white;
     /* Otherwise the dark theme prints black page margins. */
     color-scheme: light !important;
+  }
+  /* Paper is always light, whatever the theme on screen. */
+  .print-report {
+    --foreground: black;
+    --card: white;
+    --border: #d6d3d1;
+    --muted-foreground: #44403c;
+    --chart-2: #257de0;
+    --chart-3: #f2a600;
+    --chart-4: #00b894;
+    --chart-5: #a39b94;
+    color: black;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   [data-slot^="alert-dialog"],
   [data-sonner-toaster] {

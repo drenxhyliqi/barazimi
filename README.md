@@ -21,6 +21,8 @@ Replaces the handwritten register sheet. Records are kept in the browser and syn
 - Records saved with a hand-typed ARKA or an earlier formula keep that value until they are edited and saved again.
 - Amounts are integer cents. An invalid entry makes its total show "–" instead of being skipped.
 
+**Statistikat** shows a day, a month or a year, on screen and as a printed A4 report. It uses the saved ARKA; "Kesh" is ARKA minus the bank payments. A period still running is compared with the same days of the one before. The sums are in `lib/statistics.ts`.
+
 Calculations are in `lib/calculations.ts`, input parsing in `lib/validations.ts`, and saving, export and import in `lib/storage.ts`.
 
 ## Supabase

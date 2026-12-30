@@ -89,7 +89,7 @@ export function AmountCard({
                   variant="ghost"
                   size="icon-xs"
                   aria-label={`Fshi ${label} ${i + 1}`}
-                  className={cn("absolute top-1.5 right-1.5 z-20", isEmptyRow(row) && "invisible")}
+                  className={cn("absolute top-1.5 right-1.5 z-20 pointer-coarse:top-0 pointer-coarse:right-0 pointer-coarse:size-9", isEmptyRow(row) && "invisible")}
                   onClick={() => onChange(withBlankRow(rows.filter((other) => other.id !== row.id)))}
                 >
                   <X aria-hidden />

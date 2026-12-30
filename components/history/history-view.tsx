@@ -27,7 +27,20 @@ import {
   type RecordsState,
 } from "@/lib/storage";
 import { sync } from "@/lib/sync";
+import { cn } from "@/lib/utils";
 import type { Draft, ReconciliationRecord } from "@/types/reconciliation";
+
+/** Rows shown at first, and added with each press of "Shfaq më shumë". */
+const PAGE = 50;
+
+function Difference({ cents }: { cents: number }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 font-semibold whitespace-nowrap text-primary-foreground">
+      {differenceAlert(cents) && <TriangleAlert className="size-4" aria-label="Kujdes, mbi €2" />}
+      {cents === 0 ? "E barazuar" : formatSignedEUR(cents)}
+    </span>
+  );
+}
 
 const EMPTY: RecordsState = { records: [], unreadable: 0 };
 
@@ -39,6 +52,7 @@ export function HistoryView() {
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [limit, setLimit] = useState(PAGE);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -52,6 +66,8 @@ export function HistoryView() {
         (!to || r.date <= to),
     )
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+
+  const shown = visible.slice(0, limit);
 
   /** Loads into the calculator, asking first if that would drop unsaved entries. */
   function openInCalculator(draft: Draft, message?: string) {
@@ -91,6 +107,42 @@ export function HistoryView() {
         }
       },
     });
+  }
+
+  function rowActions(record: ReconciliationRecord) {
+    const who = `${record.employee}, ${formatDate(record.date)}`;
+    return (
+      <div className="flex justify-end gap-1">
+        <Button variant="ghost" size="sm" className="pointer-coarse:h-10" onClick={() => openRecord(record)}>
+          Hap
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="pointer-coarse:size-10"
+          title="Kopjo"
+          aria-label={`Kopjo ${who}`}
+          onClick={() =>
+            openInCalculator(
+              draftFromCopy(record, settings),
+              "Kopja u hap me datën e sotme. Ende nuk është ruajtur.",
+            )
+          }
+        >
+          <Copy aria-hidden />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="pointer-coarse:size-10"
+          title="Fshi"
+          aria-label={`Fshi ${who}`}
+          onClick={() => askDelete(record)}
+        >
+          <Trash2 aria-hidden />
+        </Button>
+      </div>
+    );
   }
 
   function exportFile() {
@@ -157,11 +209,11 @@ export function HistoryView() {
         </div>
         <div>
           <Label htmlFor="from" className="mb-1.5">Nga data</Label>
-          <Input id="from" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+          <Input id="from" type="date" className="max-[379px]:px-2 max-[379px]:text-sm" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
         </div>
         <div>
           <Label htmlFor="to" className="mb-1.5">Deri më</Label>
-          <Input id="to" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+          <Input id="to" type="date" className="max-[379px]:px-2 max-[379px]:text-sm" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
         </div>
         {filtering && (
           <Button variant="ghost" className="h-10" onClick={() => { setSearch(""); setFrom(""); setTo(""); }}>
@@ -170,7 +222,48 @@ export function HistoryView() {
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border bg-card">
+      {/* A table needs room for seven columns; below that each record is a card. */}
+      {shown.length > 0 && (
+        <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:hidden">
+          {shown.map((record) => {
+            const totals = calculate(record);
+            return (
+              <li key={record.id} className="min-w-0 rounded-lg border bg-card p-4 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{record.employee}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {record.register} · {formatDate(record.date)}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {formatShift(record.shiftStart, record.shiftEnd)}
+                    </p>
+                  </div>
+                  <Difference cents={difference(record.arkaCents, record.sistemiCents) ?? 0} />
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-3 border-t pt-3 tabular-nums">
+                  <div className="min-w-0">
+                    <dt className="truncate text-xs text-muted-foreground">{settings.sectionLabels.cash1}</dt>
+                    <dd className="mt-0.5 font-medium">{formatEUR(totals.cash1.totalCents)}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="truncate text-xs text-muted-foreground">{settings.sectionLabels.cash2}</dt>
+                    <dd className="mt-0.5 font-medium">{formatEUR(totals.cash2.totalCents)}</dd>
+                  </div>
+                </dl>
+                <div className="mt-2 -mr-2 -mb-2 flex items-center justify-between gap-2">
+                  <p className="min-w-0 truncate text-xs text-muted-foreground">
+                    {record.savedBy && `Ruajtur nga ${record.savedBy.split("@")[0]}`}
+                  </p>
+                  {rowActions(record)}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className={cn("relative overflow-x-auto rounded-lg border bg-card", shown.length > 0 && "hidden xl:block")}>
         {visible.length === 0 ? (
           <p className="px-4 py-20 text-center text-sm text-muted-foreground">
             {records.length === 0
@@ -180,11 +273,10 @@ export function HistoryView() {
         ) : (
           <table className="w-full text-sm whitespace-nowrap tabular-nums">
             <thead>
-              <tr className="border-b bg-muted text-left text-xs text-muted-foreground [&>th]:px-5 [&>th]:py-3.5 [&>th]:font-normal">
+              <tr className="border-b bg-muted text-left text-xs text-muted-foreground [&>th]:px-3 [&>th]:py-3.5 [&>th]:font-normal">
                 <th scope="col">Arkatari</th>
                 <th scope="col">Arka</th>
                 <th scope="col">Data</th>
-                <th scope="col">Orari</th>
                 <th scope="col" className="text-right">{settings.sectionLabels.cash1}</th>
                 <th scope="col" className="text-right">{settings.sectionLabels.cash2}</th>
                 <th scope="col" className="text-right">Diferenca</th>
@@ -193,17 +285,17 @@ export function HistoryView() {
               </tr>
             </thead>
             <tbody>
-              {visible.map((record) => {
+              {shown.map((record) => {
                 const totals = calculate(record);
                 // The saved ARKA, which may have been typed by hand in early records.
                 const diff = difference(record.arkaCents, record.sistemiCents);
                 const who = `${record.employee}, ${formatDate(record.date)}`;
                 return (
-                  <tr key={record.id} className="border-b last:border-0 transition-colors hover:bg-muted/50 [&>td]:px-5 [&>td]:py-3">
+                  <tr key={record.id} className="border-b last:border-0 transition-colors hover:bg-muted/50 [&>td]:px-3 [&>td]:py-3">
                     <td>
                       <button
                         type="button"
-                        className="max-w-56 truncate rounded font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className="max-w-44 truncate rounded font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                         aria-label={`Hap ${who}`}
                         onClick={() => openRecord(record)}
                       >
@@ -211,48 +303,20 @@ export function HistoryView() {
                       </button>
                     </td>
                     <td>{record.register}</td>
-                    <td>{formatDate(record.date)}</td>
-                    <td className="text-muted-foreground">{formatShift(record.shiftStart, record.shiftEnd) || "–"}</td>
+                    <td>
+                      {formatDate(record.date)}
+                      <span className="block text-xs text-muted-foreground">{formatShift(record.shiftStart, record.shiftEnd)}</span>
+                    </td>
                     <td className="text-right">{formatEUR(totals.cash1.totalCents)}</td>
                     <td className="text-right">{formatEUR(totals.cash2.totalCents)}</td>
                     <td className="text-right">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-2.5 py-0.5 font-semibold text-primary-foreground">
-                        {differenceAlert(diff) && <TriangleAlert className="size-4" aria-label="Kujdes, mbi €2" />}
-                        {diff === 0 ? "E barazuar" : formatSignedEUR(diff)}
-                      </span>
+                      <Difference cents={diff ?? 0} />
                     </td>
-                    <td className="max-w-40 truncate text-muted-foreground" title={record.savedBy}>
+                    <td className="max-w-28 truncate text-muted-foreground" title={record.savedBy}>
                       {record.savedBy?.split("@")[0] ?? "–"}
                     </td>
                     <td>
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="sm" onClick={() => openRecord(record)}>
-                          Hap
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          title="Kopjo"
-                          aria-label={`Kopjo ${who}`}
-                          onClick={() =>
-                            openInCalculator(
-                              draftFromCopy(record, settings),
-                              "Kopja u hap me datën e sotme. Ende nuk është ruajtur.",
-                            )
-                          }
-                        >
-                          <Copy aria-hidden />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          title="Fshi"
-                          aria-label={`Fshi ${who}`}
-                          onClick={() => askDelete(record)}
-                        >
-                          <Trash2 aria-hidden />
-                        </Button>
-                      </div>
+                      {rowActions(record)}
                     </td>
                   </tr>
                 );
@@ -261,6 +325,12 @@ export function HistoryView() {
           </table>
         )}
       </div>
+      {visible.length > limit && (
+        <div className="mt-5 flex flex-col items-center gap-2">
+          <Button variant="outline" onClick={() => setLimit(limit + PAGE)}>Shfaq më shumë</Button>
+          <p className="text-xs text-muted-foreground">{shown.length} nga {visible.length}</p>
+        </div>
+      )}
       <ConfirmDialog confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </div>
   );
