@@ -21,25 +21,34 @@ const record: ReconciliationRecord = {
 const settings = { ...DEFAULT_SETTINGS, paymentMethods: ["TEB", "NLB"] };
 
 function table(index: number, records = [record]) {
-  const [header, ...rows] = excelSheets(records, settings)[index].data as ({ value: unknown } | null)[][];
-  return rows.map((row) => Object.fromEntries(header.map((h, i) => [h!.value, row[i]?.value])));
+  type Row = ({ value?: unknown; columnSpan?: number } | null)[];
+  const [groups, titles, ...rows] = excelSheets(records, settings)[index].data as Row[];
+  // "FILLIMI ARKES: 50 €", since both counts have the same column titles.
+  let group = "";
+  const names = titles.map((title, i) => {
+    group = (groups[i]?.value as string | undefined)?.replace(/ \(.*/, "") ?? group;
+    return `${group}: ${title!.value}`;
+  });
+  return rows.map((row) => Object.fromEntries(names.map((name, i) => [name, row[i]?.value])));
 }
 
 describe("excelSheets", () => {
   it("writes one row per record with every amount in euros", () => {
     const [row] = table(0);
     expect(row).toMatchObject({
-      Arkatari: "Test Cashier", Arka: "ARKA 1", "Ora e fillimit": "08:00", "Ora e mbarimit": undefined,
-      "FILLIMI ARKES copë 50 €": 2, "FILLIMI ARKES HEKRA": 10.5, "FILLIMI ARKES shuma të shtuara": 40,
-      "FILLIMI ARKES gjithsej": 265.5, "MBARIMI ARKES gjithsej": 215,
-      "Pagesa TEB": 30.1, "Pagesa NLB": 0, "Pagesa të tjera": 5, "Totali i pagesave": 35.1,
-      "PA FATUR": 2.5, ARKA: 100, SISTEMI: 101.25, DIFERENCA: -1.25,
-      "Shënime": "=1+1", "Ruajtur nga": "ana@example.com",
+      "BARAZIMI: Arkatari": "Test Cashier", "BARAZIMI: Arka": "ARKA 1",
+      "ORARI: Fillimi": "08:00", "ORARI: Mbarimi": undefined,
+      "FILLIMI ARKES: 50 €": 2, "FILLIMI ARKES: HEKRA": 10.5, "FILLIMI ARKES: Shuma të shtuara": 40,
+      "FILLIMI ARKES: Gjithsej": 265.5, "MBARIMI ARKES: Gjithsej": 215,
+      "PAGESAT: TEB": 30.1, "PAGESAT: NLB": 0, "PAGESAT: Të tjera": 5, "PAGESAT: Totali i pagesave": 35.1,
+      "LLOGARITJA: PA FATUR": 2.5, "LLOGARITJA: ARKA": 100, "LLOGARITJA: SISTEMI": 101.25,
+      "LLOGARITJA: DIFERENCA": -1.25,
+      "TË TJERA: Shënime": "=1+1", "TË TJERA: Ruajtur nga": "ana@example.com",
     });
-    expect(row.Data).toEqual(new Date("2026-12-28T00:00:00Z"));
+    expect(row["BARAZIMI: Data"]).toEqual(new Date("2026-12-28T00:00:00Z"));
   });
   it("lists every payment and added amount on the second sheet", () => {
-    expect(table(1).map((r) => [r.Lloji, r.Emri, r.Shuma, r["Si u shkrua"]])).toEqual([
+    expect(table(1).map((r) => ["Lloji", "Emri", "Shuma (€)", "Si u shkrua"].map((name) => r[`PAGESA OSE SHUMA: ${name}`]))).toEqual([
       ["FILLIMI ARKES shumë e shtuar", undefined, 40, undefined],
       ["Pagesë", "teb", 30.1, "10.10+20"],
       ["Pagesë", "Supplier", 5, undefined],
@@ -55,7 +64,7 @@ describe("excelSheets", () => {
   });
   it("puts the newest first and leaves the records as they were", () => {
     const records = [record, { ...record, id: "b", date: "2026-12-30" }];
-    expect(table(0, records).map((r) => (r.Data as Date).getUTCDate())).toEqual([30, 28]);
+    expect(table(0, records).map((r) => (r["BARAZIMI: Data"] as Date).getUTCDate())).toEqual([30, 28]);
     expect(records[0]).toBe(record);
   });
 });

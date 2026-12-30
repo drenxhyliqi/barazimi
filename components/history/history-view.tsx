@@ -161,11 +161,11 @@ export function HistoryView() {
     setExporting(true);
     try {
       // Loaded only when needed.
-      const [{ default: writeExcelFile }, { excelSheets }] = await Promise.all([
+      const [{ default: writeExcelFile }, { EXCEL_FONT, excelSheets }] = await Promise.all([
         import("write-excel-file/browser"),
         import("@/lib/excel"),
       ]);
-      const file = await writeExcelFile(excelSheets(records, settings)).toBlob();
+      const file = await writeExcelFile(excelSheets(records, settings), EXCEL_FONT).toBlob();
       download(file, `vpd-center-barazimet-${todayISO()}.xlsx`);
       toast.success(`Excel u eksportua: ${amount}`);
     } catch (error) {
